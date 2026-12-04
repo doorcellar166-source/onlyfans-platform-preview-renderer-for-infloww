@@ -28,7 +28,7 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | Font sizes per level, per platform | `DEFAULTS.sizes` in `renderer.html` | `applyPaneVars()` (CSS vars `--xs…--xl`), `nearestLevel()` (paste mapping uses the **infloww** table), `resolveStyle()` (`<font size>`), `exportHTML()` (inline `font-size`) |
 | Measured/placeholder flags | `DEFAULTS.measured` | `buildCalibration()` tags only. They're always reset from DEFAULTS on load |
 | Colours | CSS vars on `#infTxt`, `#phone.light/.dark`, `#ed`; `PALETTE.infloww` | `exportHTML()` uses `PALETTE.infloww`; toolbar swatches use `PALETTE.infloww` |
-| Phone text width = `deviceW × (device pct or bubblePct)% − 2 × bubblePad` | `mobileTextWidth()` | `applyPaneVars()`, `doRefresh()` meta, `pushRatioToHost()` → overlay mobile line |
+| Phone text width = `deviceW × (device pct or bubblePct)% − 2 × bubblePad` | `mobileTextWidth()` | `applyPaneVars()`, `pushRatioToHost()` → overlay mobile line |
 | Line height 24px | `DEFAULTS.lineHeight` | `applyPaneVars()` |
 | Hotkey ids/keys (Win VK + Mac keycode; id 7 = Ctrl+Shift+F12, PC guides) | `HOTKEYS` in `wr_common.py` | `overlay_win.Overlay.run()` + `_proc()`; `overlay_mac.Overlay._register_hotkeys()` + `_hotkey()`; tray/menu labels in both; `#gInf/#gPC/#gMob` labels in `renderer.html`; README |
 
@@ -42,15 +42,16 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | `classifyColor(str)` | `resolveStyle` | `parseColor` (canvas normaliser) |
 | `runsHTML(arr)` / `spanFor` | `renderEditor`, `renderPane` | `same`, `esc` |
 | `exportHTML(arr)` | `copyAll`, `exportSelection` (Ctrl+C / Ctrl+X) | `S.exportBreaks`, `S.exportInlineStyles`, `S.learned`, `PALETTE.infloww`, `S.sizes.infloww`; writes `#insExport` |
-| `renderEditor()` | `modelReplace`, `applyFormat`, `restore`, input normaliser, `loadSample`, boot | `runsHTML` |
+| `renderEditor()` | `modelReplace`, `applyFormat`, `restore`, input normaliser, boot | `runsHTML` |
 | `getSel()` / `setSel()` / `indexAt()` / `pointAt()` | every model op, `updateToolbar`, selectionchange | `walk` (counting must match the model) |
 | `modelReplace` / `modelInsertText` | `beforeinput` (Enter, pending-style typing), `doPaste`, cut | `renderEditor`, `setSel`, `refresh` |
 | `applyFormat(key,val)` | toolbar buttons, Ctrl+B/I, `beforeinput` format* | `pending`, `styleAt`, `pushHistory` |
 | `pushHistory` / `undo` / `redo` | `beforeinput`, keydown Ctrl+Z/Y, model ops | `snap`, `restore` |
-| `doPaste(html,text)` | editor `paste` event, `pasteButton` | `walk(collapse:true)`, `S.learned`, `updateInspector` |
+| `doPaste(html,text)` | editor `paste` event, `pasteButton` | `walk(collapse:true)`, `S.learned` |
 | `restoreCopiedSpaces(doc)` | `doPaste` | Turns Chrome's bare `<span>&nbsp;</span>` copy marker back into a plain space; other NBSPs stay |
 | `#mobOS` button | user | Switches `S.device` between `android` and `S.lastIphone`; `applyPaneVars()` sets `.ios` / `.android` on `#mobTxt`, which set measured symbol widths |
-| `applyPaneVars()` | boot, calibration change, `hostState`, guide/theme toggles | `S`, `mobileTextWidth`, `deviceWidth`, `pushRatioToHost` |
+| `applyPaneVars()` | boot, calibration change, `hostState`, guide/theme toggles | `applyUiTheme`, `S`, `mobileTextWidth`, `deviceWidth`, `pushRatioToHost` |
+| `applyUiTheme()` | `applyPaneVars`, `#btnTheme` (◐, cycles `UI_THEMES` Dark → Blue → Light) | `S.uiTheme` → `html[data-theme]`; CSS `html[data-theme=blue/light]` overrides the chrome variables only (editor, border previews and preview panes keep platform colours) |
 | `PANES` (const) | `doRefresh`, `applyPaneVars`, `bindUi` | Pane order + element ids. Toggles `S.panes` from the top-bar Previews buttons (`#pvInf/#pvPC/#pvMob`) |
 | `doRefresh()` (via `refresh()` rAF) | any model or settings change | `PANES`, `S.panes`, `splitLines`, `renderPane`, `visualLines`; calls `saveSettingsSoon`. Compares **visible panes only**: hidden panes are `display:none` and can't be measured, so badges shrink to the panes on screen |
 | `visualLines(div)` | `doRefresh` | `Range.getClientRects` |

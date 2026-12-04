@@ -13,20 +13,36 @@
 :root{
   --bg:#0D1318; --panel:#141C23; --panel2:#1A242D; --line:#26323D; --tx:#E6EBEF; --mut:#8896A3;
   --acc:#45ADED; --red:#FF3B3B; --cyan:#3BD1FF; --green:#4CE07A; --warn:#F5B942; --ok:#4CC38A;
+  --hover:#3A4A58; --onBg:#17344A; --onTx:#CFEAFB; --onSub:#9CC8E6; --deep:#0A0F13; --thumbH:#4D6172;
+  --tagMbg:#163A2A; --tagMtx:var(--ok); --tagUbg:#3A2E12; --tagUtx:var(--warn);
   --font: Roboto, sans-serif;  /* same as OnlyFans web: symbol fallback depends on this exact list, do not add fonts */
   --ui: "Segoe UI", Roboto, system-ui, sans-serif;
 }
+/* App themes (toolbar ◐, S.uiTheme). They change the app chrome only: the message editor, border
+   previews and preview panes keep Infloww / OnlyFans / phone colours in every theme. */
+html[data-theme=blue]{
+  --bg:#0A1628; --panel:#0F2038; --panel2:#152B4A; --line:#22406A; --tx:#E8F1FB; --mut:#8FA9C8;
+  --hover:#33598A; --onBg:#1D4A7E; --onTx:#DDEEFF; --onSub:#A9CDF2; --deep:#071122; --thumbH:#3D6CA3;
+  --tagMbg:#123A33; --tagUbg:#3A3218;
+}
+html[data-theme=light]{
+  --bg:#EEF1F4; --panel:#FFFFFF; --panel2:#F3F5F8; --line:#D3DAE1; --tx:#17202B; --mut:#5B6977; --acc:#1E8FD5;
+  --hover:#A8B5C1; --onBg:#DCEDFB; --onTx:#0B4B76; --onSub:#2C6A94; --deep:#E6EAEE; --thumbH:#8F9DAA;
+  --tagMbg:#DDF3E7; --tagMtx:#1C7448; --tagUbg:#FBEFD3; --tagUtx:#8A5A00;
+}
+html[data-theme=light] #hostNote.err{color:#8A5A00}
+#btnTheme{font-size:16px;line-height:1;padding:4px 8px;min-width:32px}
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.4 var(--ui)}
 body{display:flex;flex-direction:column}
 button,select,input{font:inherit;color:inherit}
 button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
-button:hover{border-color:#3A4A58}
-button.on{background:#17344A;border-color:var(--acc);color:#CFEAFB}
+button:hover{border-color:var(--hover)}
+button.on{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 button:disabled{opacity:.45;cursor:not-allowed}
 select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
 input[type=number]{width:64px}
-kbd{font:11px/1 ui-monospace,Consolas,monospace;background:#0A0F13;border:1px solid var(--line);border-radius:4px;padding:2px 4px;color:var(--mut)}
+kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--deep);border:1px solid var(--line);border-radius:4px;padding:2px 4px;color:var(--mut)}
 
 /* ---------- layout ---------- */
 #top{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
@@ -47,7 +63,7 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:#0A0F13;border:1px so
 .grp{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
 .grp button{border:0;border-radius:0;border-right:1px solid var(--line);padding:5px 9px;background:var(--panel2)}
 .grp button:last-child{border-right:0}
-.grp button.on{background:#17344A;color:#CFEAFB}
+.grp button.on{background:var(--onBg);color:var(--onTx)}
 #tbFont{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;max-width:210px}
 
 /* ---------- symbols panel (toolbar "✦ Symbols") ---------- */
@@ -66,17 +82,17 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:#0A0F13;border:1px so
 .symCat{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}
 .symCat .n{color:var(--mut);font-size:11px}
 .symCat:hover{background:var(--panel2)}
-.symCat.on{background:#17344A;color:#CFEAFB}
-.symCat.on .n{color:#9CC8E6}
+.symCat.on{background:var(--onBg);color:var(--onTx)}
+.symCat.on .n{color:var(--onSub)}
 #symMain{flex:1;overflow:auto;padding:10px}
 .symGrid{display:flex;flex-wrap:wrap;gap:6px}
-.symItem{min-width:40px;height:40px;padding:0 10px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:#F6F7F8;border-color:#3A4A58}
-.symItem:hover{border-color:var(--acc);background:#17344A}
+.symItem{min-width:40px;height:40px;padding:0 10px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:var(--tx);border-color:var(--hover)}
+.symItem:hover{border-color:var(--acc);background:var(--onBg)}
 .symItem:active{transform:scale(.94)}
 #symPanel button:focus-visible,#symPanel input:focus-visible,#tbSym:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
 .bdBar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .bdBar .sp{flex:1}
-button.pri{background:#17344A;border-color:var(--acc);color:#CFEAFB}
+button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .bdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
 .bdCard{min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;overflow:hidden}
 .bdIns{border:0;border-radius:0;background:#1C2832;padding:10px 12px;text-align:left;min-height:56px;flex:1;overflow-x:auto;min-width:0}
@@ -100,7 +116,7 @@ button.pri{background:#17344A;border-color:var(--acc);color:#CFEAFB}
 #ed:empty::before{content:"Type or paste (Ctrl+V) a message. Formatting from Infloww/OF is kept.";color:#5D6B78}
 #edFoot{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
 #edFoot .meta{color:var(--mut);font-size:12px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#0A0F13;border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--deep);border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.show{opacity:1}
 
 /* shared text formatting (editor + previews). Sizes/colours come from CSS vars set per pane */
@@ -114,15 +130,14 @@ button.pri{background:#17344A;border-color:var(--acc);color:#CFEAFB}
 /* Styling the scrollbar keeps it on screen: macOS otherwise hides it until you scroll */
 #pv::-webkit-scrollbar{height:12px}
 #pv::-webkit-scrollbar-track{background:var(--panel);border-radius:6px}
-#pv::-webkit-scrollbar-thumb{background:#3A4A58;border-radius:6px;border:2px solid var(--panel)}
-#pv::-webkit-scrollbar-thumb:hover{background:#4D6172}
+#pv::-webkit-scrollbar-thumb{background:var(--hover);border-radius:6px;border:2px solid var(--panel)}
+#pv::-webkit-scrollbar-thumb:hover{background:var(--thumbH)}
 #pv .card{max-height:100%;flex:none}
 #pv .card[hidden]{display:none}
 .pvBody{overflow:auto;padding:16px;min-height:0;scrollbar-gutter:stable}
 .txtbox{position:relative}
 .txt{white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px}
 .ln{position:relative}
-.ln.diff{background:rgba(245,185,66,.16)}
 .ln.diff::after{content:attr(data-badge);position:absolute;top:2px;font:600 10px/16px var(--ui);color:#1A1200;background:var(--warn);border-radius:4px;padding:0 4px;white-space:nowrap}
 .gd{position:absolute;top:-6px;bottom:-6px;width:1px;pointer-events:none;z-index:2}
 .gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 2px,transparent 2px 7px)}
@@ -183,10 +198,9 @@ table.cal{border-collapse:collapse;width:100%}
 table.cal td,table.cal th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
 table.cal th{color:var(--mut);font-weight:500}
 .tag{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:4px}
-.tag.m{background:#163A2A;color:var(--ok)} .tag.u{background:#3A2E12;color:var(--warn)}
+.tag.m{background:var(--tagMbg);color:var(--tagMtx)} .tag.u{background:var(--tagUbg);color:var(--tagUtx)}
 .row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
 .row label{min-width:170px;color:var(--mut)}
-pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;padding:10px;white-space:pre-wrap;word-break:break-all;font:11px/1.45 ui-monospace,Consolas,monospace;max-height:320px;overflow:auto;margin:0}
 .note{color:var(--mut);font-size:12px;margin:6px 0}
 </style>
 </head>
@@ -208,15 +222,14 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
       <button id="pvMob" title="Show or hide the Mobile preview">Mobile</button>
     </div>
   </div>
-  <button id="btnInspect">Paste inspector</button>
   <button id="btnCal">Calibration</button>
+  <button id="btnTheme" title="Theme" aria-label="Theme">&#9680;</button>
 </div>
 
 <div id="main">
   <!-- ===== editor ===== -->
   <section class="card" id="edCard">
     <header><b>Message</b><span class="meta" id="edMeta"></span><span class="sp"></span>
-      <button id="btnSample" title="Load a neutral sample message">Sample</button>
       <button id="btnClear">Clear</button>
     </header>
     <div id="tb">
@@ -252,14 +265,13 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
       <button id="btnPaste" title="Paste from clipboard (or just Ctrl+V in the editor)">Paste</button>
       <button id="btnCopy" title="Copy everything as rich text for Infloww">Copy for Infloww</button>
       <button id="btnCopyPlain">Copy plain</button>
-      <span class="meta">Copying a selection (Ctrl+C) also exports rich text.</span>
     </div>
   </section>
 
   <!-- ===== previews ===== -->
   <div id="pv">
     <section class="card" id="infCard">
-      <header><b>Infloww</b><span class="meta" id="infMeta"></span><span class="sp"></span>
+      <header><b>Infloww</b><span class="sp"></span>
         <button id="pgInf" class="on" title="Alt+1">Guides</button>
       </header>
       <div class="pvBody">
@@ -271,7 +283,7 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
     </section>
 
     <section class="card" id="pcCard">
-      <header><b>PC</b><span class="meta" id="pcMeta"></span><span class="sp"></span>
+      <header><b>PC</b><span class="sp"></span>
         <button id="pgPC" class="on" title="Alt+3">Guides</button>
       </header>
       <div class="pvBody">
@@ -283,7 +295,7 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
     </section>
 
     <section class="card" id="mobCard">
-      <header><b id="mobTitle">iPhone</b><span class="meta" id="mobMeta"></span><span class="sp"></span>
+      <header><b id="mobTitle">iPhone</b><span class="sp"></span>
         <button id="mobOS" title="Switch the phone preview between iPhone and Android">iPhone</button>
         <button id="mobTheme" title="Light / dark mode on the phone">Light</button>
         <button id="pgMob" class="on" title="Alt+2">Guides</button>
@@ -308,18 +320,6 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
 <aside class="drawer" id="calDrawer">
   <header><b>Calibration</b><button id="calReset">Reset to defaults</button><button data-close>Close</button></header>
   <div class="body" id="calBody"></div>
-</aside>
-
-<!-- ===== paste inspector ===== -->
-<aside class="drawer" id="insDrawer">
-  <header><b>Paste inspector</b><button data-close>Close</button></header>
-  <div class="body">
-    <p class="note">Shows exactly what the last paste put on the clipboard and how it was read. Paste a formatted message from Infloww here once to confirm the size and colour mapping.</p>
-    <h3>Detected format classes</h3><div id="insClasses" class="note">Nothing pasted yet.</div>
-    <h3>Parsed result</h3><div id="insParsed" class="note">—</div>
-    <h3>Raw text/html</h3><pre class="raw" id="insRaw">—</pre>
-    <h3>Last export (what "Copy for Infloww" writes)</h3><pre class="raw" id="insExport">—</pre>
-  </div>
 </aside>
 
 <div id="toast"></div>
@@ -351,9 +351,9 @@ const PC_LEFT_REF_DEFAULT = 1061, PC_WIDTH_DEFAULT = 390;
 
 // Preview panes in display order. doRefresh() and the Previews toggles both read this.
 const PANES = [
-  {key:'infloww', card:'infCard', btn:'pvInf', txt:'infTxt', meta:'infMeta', width:()=>S.inflowwWidth},
-  {key:'pc',      card:'pcCard',  btn:'pvPC',  txt:'pcTxt',  meta:'pcMeta',  width:()=>S.pcWidth},
-  {key:'mobile',  card:'mobCard', btn:'pvMob', txt:'mobTxt', meta:'mobMeta', width:()=>mobileTextWidth().toFixed(1)},
+  {key:'infloww', card:'infCard', btn:'pvInf', txt:'infTxt', width:()=>S.inflowwWidth},
+  {key:'pc',      card:'pcCard',  btn:'pvPC',  txt:'pcTxt',  width:()=>S.pcWidth},
+  {key:'mobile',  card:'mobCard', btn:'pvMob', txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
 ];
 
 const DEFAULTS = {
@@ -372,6 +372,7 @@ const DEFAULTS = {
   device: 'ip16pro', lastIphone: 'ip16pro', customW: 402,
   bubblePct: 70, bubblePad: 12,
   mobileTheme: 'light',
+  uiTheme: 'dark',           // app theme: dark | blue | light (toolbar ◐)
   exportBreaks: 'br',        // 'br' | 'p'
   exportInlineStyles: true,
   learned: { size:{}, color:{} }, // class tokens seen in pasted HTML, reused on export
@@ -389,7 +390,6 @@ let S = clone(DEFAULTS);
 let chars = [];          // document model: [{t:'a', s:'md', c:'def', b:false, i:false}] one per UTF-16 unit
 let pending = null, pendingAt = -1; // typing style for a collapsed caret
 let host = null, hostState = null;
-let lastPasteInfo = null;
 
 /* ==========================================================================
    SMALL HELPERS
@@ -879,8 +879,7 @@ function doPaste(html, text){
     ins = textToChars((text||'').replace(/\r\n?/g,'\n'), pending || styleAt(sel[0]));
   }
   Object.assign(S.learned.size, learn.size); Object.assign(S.learned.color, learn.color);
-  lastPasteInfo = {html, text, learn, ins};
-  updateInspector(); saveSettingsSoon();
+  saveSettingsSoon();
   modelReplace(sel[0], sel[1], ins);
   toast(html ? 'Pasted with formatting' : 'Pasted plain text');
 }
@@ -1215,7 +1214,14 @@ function updateToolbar(){
 /* ==========================================================================
    PREVIEWS + WRAP COMPARISON
    ========================================================================== */
+const UI_THEMES=[['dark','Dark'],['blue','Blue'],['light','Light']];
+function applyUiTheme(){                  // sets html[data-theme]; the ◐ button cycles Dark → Blue → Light
+  const i=Math.max(0, UI_THEMES.findIndex(x=>x[0]===S.uiTheme));
+  document.documentElement.dataset.theme=UI_THEMES[i][0];
+  const b=$('btnTheme'); b.title=`Theme: ${UI_THEMES[i][1]} (click for ${UI_THEMES[(i+1)%UI_THEMES.length][1]})`; b.setAttribute('aria-label', b.title);
+}
 function applyPaneVars(){
+  applyUiTheme();
   const inf=$('infTxt'), mob=$('mobTxt'), pc=$('pcTxt');
   for(const lv of LEVELS){ inf.style.setProperty('--'+lv, S.sizes.infloww[lv]+'px'); mob.style.setProperty('--'+lv, S.sizes.mobile[lv]+'px'); pc.style.setProperty('--'+lv, S.sizes.pc[lv]+'px'); ed.style.setProperty('--'+lv, S.sizes.infloww[lv]+'px'); }
   for(const el of [inf,mob,pc,ed]) el.style.lineHeight = S.lineHeight+'px';
@@ -1233,7 +1239,6 @@ function applyPaneVars(){
   for(const p of PANES){ $(p.card).hidden=!S.panes[p.key]; $(p.btn).classList.toggle('on', S.panes[p.key]); }
   const dev=DEVICES.find(x=>x.id===S.device)||DEVICES[0];
   $('mobTitle').textContent = dev.id==='custom' ? `Phone ${dw}` : dev.name.split(' — ')[0];
-  $('infMeta').textContent = `${iw}px text width`;
   pushRatioToHost(); pushPcToHost();
 }
 function renderPane(el, lines){
@@ -1254,12 +1259,10 @@ function doRefresh(){
   const lines=splitLines(chars);
   // Hidden panes are display:none, so they can't be measured: compare only what's on screen, in pane order.
   const vis=PANES.filter(p=>S.panes[p.key]).map(p=>{ renderPane($(p.txt), lines); return {...p, els:[...$(p.txt).children], total:0}; });
-  let diff=0;
   for(let k=0;k<lines.length;k++){
     const counts=vis.map(v=>{ const n=visualLines(v.els[k]); v.total+=n; return n; });
-    if(new Set(counts).size>1){ diff++; for(const v of vis){ v.els[k].classList.add('diff'); v.els[k].dataset.badge = counts.join('→'); } }  // e.g. Infloww → PC → mobile
+    if(new Set(counts).size>1){ for(const v of vis){ v.els[k].classList.add('diff'); v.els[k].dataset.badge = counts.join('→'); } }  // e.g. Infloww → PC → mobile
   }
-  vis.forEach((v,i)=>{ $(v.meta).textContent = `${v.width()}px · ${v.total} lines` + (diff && i===vis.length-1 ?` · ${diff} wrap differently`:''); });
   const n=plainText(chars).length; $('edMeta').textContent = n ? `${n} chars` : '';
   updateToolbar(); saveSettingsSoon();
 }
@@ -1285,19 +1288,6 @@ async function pasteButton(){
     for(const it of items){ if(it.types.includes('text/html')) html=await (await it.getType('text/html')).text(); if(it.types.includes('text/plain')) text=await (await it.getType('text/plain')).text(); }
     doPaste(html, text);
   }catch(e){ ed.focus(); toast('Clipboard read blocked here — click the editor and press Ctrl+V'); }
-}
-
-/* ==========================================================================
-   PASTE INSPECTOR
-   ========================================================================== */
-function updateInspector(){
-  if(!lastPasteInfo) return;
-  const {html, learn, ins}=lastPasteInfo;
-  $('insRaw').textContent = html || '(no text/html on clipboard — plain text only)';
-  const cls=[...Object.entries(learn.size).map(([k,v])=>`size ${LEVEL_LABEL[k]} ← <code>${esc(v)}</code>`), ...Object.entries(learn.color).map(([k,v])=>`colour ${COLOR_LABEL[k]} ← <code>${esc(v)}</code>`)];
-  $('insClasses').innerHTML = cls.length ? cls.join('<br>') : 'No size/colour class names recognised. Inline styles (if any) were used instead.';
-  const runs=[]; let i=0; while(i<ins.length){ let j=i,t=''; while(j<ins.length && same(ins[j],ins[i])){ t+=ins[j].t; j++; } runs.push({...pick(ins[i]), t}); i=j; }
-  $('insParsed').innerHTML = runs.slice(0,60).map(r=>`<div><code>${LEVEL_LABEL[r.s]}${r.c!=='def'?' · '+COLOR_LABEL[r.c]:''}${r.b?' · B':''}${r.i?' · I':''}</code> ${esc(JSON.stringify(r.t).slice(0,80))}</div>`).join('') + (runs.length>60?`<div>… ${runs.length-60} more runs</div>`:'');
 }
 
 /* ==========================================================================
@@ -1389,22 +1379,6 @@ function initHostButtons(){
 }
 
 /* ==========================================================================
-   SAMPLE
-   ========================================================================== */
-function loadSample(){
-  syncFromDom(); pushHistory();
-  const H={s:'lg',c:'blue',b:true,i:false}, N=plainStyle(), B={s:'lg',c:'blue',b:false,i:false};
-  const parts=[
-    [H,'This weekend I tried something NEW 😳'],[N,'\n(small note here, there is more inside this one)\n\nI\'ll keep it short and let the set do the talking.\n\n'],
-    [N,'-◈ '],[B,'the first headline line goes here'],[N,'◈-\n                         ---|---\n         -◈ '],
-    [B,'second headline here'],[N,'◈-\n                         ---|---\n   -◈ '],[B,'third and final headline :)'],[N,'◈-\n\n'],
-    [{s:'md',c:'grey',b:false,i:true},'ok it\'s not like me but yes, tonight only!'],
-  ];
-  chars=[]; for(const [st,t] of parts) chars.push(...textToChars(t,st));
-  renderEditor(); refresh();
-}
-
-/* ==========================================================================
    BOOT
    ========================================================================== */
 function bindUi(){
@@ -1413,16 +1387,15 @@ function bindUi(){
   $('btnCopyPlain').onclick=()=>copyAll(false);
   $('btnPaste').onclick=pasteButton;
   $('btnClear').onclick=()=>{ syncFromDom(); pushHistory(); chars=[]; renderEditor(); refresh(); ed.focus(); };
-  $('btnSample').onclick=loadSample;
   $('pgInf').onclick=()=>{ S.previewGuides.infloww=!S.previewGuides.infloww; applyPaneVars(); saveSettingsSoon(); };
   $('pgPC').onclick=()=>{ S.previewGuides.pc=!S.previewGuides.pc; applyPaneVars(); saveSettingsSoon(); };
   $('pgMob').onclick=()=>{ S.previewGuides.mobile=!S.previewGuides.mobile; applyPaneVars(); saveSettingsSoon(); };
   for(const p of PANES) $(p.btn).onclick=()=>{ S.panes[p.key]=!S.panes[p.key]; applyPaneVars(); refresh(); };
   $('mobOS').onclick=()=>{ if(S.device==='android') S.device=S.lastIphone||'ip16pro'; else { S.lastIphone=S.device; S.device='android'; } applyPaneVars(); refresh(); saveSettingsSoon(); if($('calDrawer').classList.contains('open')) buildCalibration(); };
   $('mobTheme').onclick=()=>{ S.mobileTheme = S.mobileTheme==='light'?'dark':'light'; applyPaneVars(); saveSettingsSoon(); };
+  $('btnTheme').onclick=()=>{ const i=UI_THEMES.findIndex(x=>x[0]===S.uiTheme); S.uiTheme=UI_THEMES[(i+1)%UI_THEMES.length][0]; applyUiTheme(); saveSettingsSoon(); };
   $('btnCal').onclick=()=>{ buildCalibration(); $('calDrawer').classList.add('open'); };
-  $('btnInspect').onclick=()=>{ $('insDrawer').classList.add('open'); };
-  $('calReset').onclick=()=>{ const keep={learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
+  $('calReset').onclick=()=>{ const keep={uiTheme:S.uiTheme, learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.drawer').classList.remove('open'));
   document.addEventListener('keydown', e=>{
     if(e.altKey && e.key==='1'){ e.preventDefault(); $('pgInf').click(); }
