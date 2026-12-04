@@ -1,2 +1,6 @@
 __pycache__/
 *.pyc
+
+# Private working data: creator captions, outputs and logs (never publish)
+Claude outputs/
+format_skill/

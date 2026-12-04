@@ -49,6 +49,51 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:#0A0F13;border:1px so
 .grp button:last-child{border-right:0}
 .grp button.on{background:#17344A;color:#CFEAFB}
 #tbFont{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;max-width:210px}
+
+/* ---------- symbols panel (toolbar "✦ Symbols") ---------- */
+#symPanel{display:flex;flex-direction:column;height:260px;min-height:150px;max-height:70vh;resize:vertical;overflow:hidden;border-bottom:1px solid var(--line);background:var(--panel)}
+#symPanel[hidden]{display:none}
+#symHead{display:flex;align-items:center;gap:4px;padding:0 6px 0 10px;border-bottom:1px solid var(--line)}
+#symHead [role=tab]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px 6px;color:var(--mut);font-weight:600}
+#symHead [role=tab]:hover{color:var(--tx)}
+#symHead [role=tab][aria-selected=true]{color:var(--tx);border-bottom-color:var(--acc)}
+#symHead .sp{flex:1}
+#symHead .meta{color:var(--mut);font-size:12px;margin-right:6px}
+#symClose{background:none;border:0;color:var(--mut);font-size:15px;min-width:32px;min-height:32px;padding:4px 8px}
+#symClose:hover{color:var(--tx)}
+#symBody{display:flex;flex:1;min-height:0}
+#symCats{width:132px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:6px}
+.symCat{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}
+.symCat .n{color:var(--mut);font-size:11px}
+.symCat:hover{background:var(--panel2)}
+.symCat.on{background:#17344A;color:#CFEAFB}
+.symCat.on .n{color:#9CC8E6}
+#symMain{flex:1;overflow:auto;padding:10px}
+.symGrid{display:flex;flex-wrap:wrap;gap:6px}
+.symItem{min-width:40px;height:40px;padding:0 10px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:#F6F7F8;border-color:#3A4A58}
+.symItem:hover{border-color:var(--acc);background:#17344A}
+.symItem:active{transform:scale(.94)}
+#symPanel button:focus-visible,#symPanel input:focus-visible,#tbSym:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.bdBar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
+.bdBar .sp{flex:1}
+button.pri{background:#17344A;border-color:var(--acc);color:#CFEAFB}
+.bdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
+.bdCard{min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;overflow:hidden}
+.bdIns{border:0;border-radius:0;background:#1C2832;padding:10px 12px;text-align:left;min-height:56px;flex:1;overflow-x:auto;min-width:0}
+.bdIns:hover{background:#17344A}
+/* previews at ~80% so a full-width frame fits a card; sizes keep their proportions */
+.bdPrev{font-family:var(--font);font-size:13px;line-height:19px;white-space:pre;width:max-content;color:#F6F7F8;
+  --xs:10px;--sm:11px;--md:13px;--lg:19px;--xl:26px;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED}
+.bdPrev span{line-height:normal}
+.bdPrev .ph{color:var(--mut);font-style:italic}
+.bdMeta{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-top:1px solid var(--line);min-height:36px}
+.bdLabel{flex:1;color:var(--mut);font-size:12px}
+.bdName{flex:1;min-width:0;background:transparent;border:1px solid transparent;font-size:12px;padding:4px 6px;margin-left:-7px}
+.bdName:hover,.bdName:focus{border-color:var(--line);background:var(--panel)}
+.bdDel{border:0;background:none;color:var(--mut);padding:5px 9px}
+.bdDel:hover{color:var(--red)}
+.bdDel.arm{color:#fff;background:#7A1F1F}
+.symEmpty,.symNote{color:var(--mut);font-size:12px;margin:0 0 10px;max-width:60ch}
 #edWrap{flex:1;overflow:auto;padding:14px 16px;background:#1C2832}
 #ed{outline:none;min-height:100%;white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:#F6F7F8;caret-color:#fff;
   --xs:12px;--sm:14px;--md:16px;--lg:24px;--xl:32px;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED}
@@ -182,7 +227,25 @@ pre.raw{background:#0A0F13;border:1px solid var(--line);border-radius:6px;paddin
         <button id="tbB" title="Bold (Ctrl+B)"><b>B</b></button>
         <button id="tbI" title="Italic (Ctrl+I)"><i>I</i></button>
         <button id="tbX" title="Clear formatting">Tx</button>
+        <button id="tbCentre" title="Centre the selection for the mobile pane (Ctrl+E). Shift+click or Ctrl+Shift+E: centre the selected lines as a block">&#8660; Centre</button>
       </div>
+      <button id="tbSym" aria-expanded="false" aria-controls="symPanel" title="Symbols and saved borders: click one to put it at the cursor">&#10022; Symbols</button>
+    </div>
+    <div id="symPanel" hidden>
+      <div id="symHead">
+        <div role="tablist" aria-label="Symbols panel" style="display:flex">
+          <button type="button" role="tab" id="symTabSym" data-tab="sym" aria-selected="true" aria-controls="symMain">Symbols</button>
+          <button type="button" role="tab" id="symTabBd" data-tab="bd" aria-selected="false" aria-controls="symMain" tabindex="-1">Borders</button>
+        </div>
+        <span class="sp"></span>
+        <span class="meta" id="symHint">Click to insert at the cursor</span>
+        <button type="button" id="symClose" aria-label="Close symbols panel" title="Close (Esc)">&#10005;</button>
+      </div>
+      <div id="symBody">
+        <nav id="symCats" aria-label="Symbol categories"></nav>
+        <div id="symMain" role="tabpanel" aria-labelledby="symTabSym"></div>
+      </div>
+      <input type="file" id="bdFile" accept=".json,application/json" aria-label="Borders file to import" hidden>
     </div>
     <div id="edWrap"><div id="ed" contenteditable="true" spellcheck="false"></div></div>
     <div id="edFoot">
@@ -315,6 +378,8 @@ const DEFAULTS = {
   previewGuides: { infloww:true, mobile:true, pc:true },
   panes: { infloww:true, pc:true, mobile:true },   // which preview panes are shown; hidden ones drop out of the wrap comparison
   draft: null,
+  symRecent: [], symCat: null, bdCat: null,   // symbols panel: recently used, last category per tab
+  borders: [],               // saved border blocks: [{name, chars:[{t,s,c,b,i}]}]
 };
 const PALETTE = { // export colours = Infloww (dark) values
   infloww: {def:'#F6F7F8', grey:'#8A96A3', blue:'#45ADED'},
@@ -509,7 +574,7 @@ function exportHTML(arr){
       }
       if(S.learned.size[a.s] && a.s!=='md') cls.push(S.learned.size[a.s]);
       if(S.learned.color[a.c] && a.c!=='def') cls.push(S.learned.color[a.c]);
-      let inner=t; if(a.i) inner=`<i>${inner}</i>`; if(a.b) inner=`<b>${inner}</b>`;
+      let inner=t; if(a.i) inner=`<em>${inner}</em>`; if(a.b) inner=`<strong>${inner}</strong>`;  /* Infloww's own editor writes strong/em; <b>/<i> lose bold/italic on paste */
       if(style.length||cls.length) inner=`<span${cls.length?` class="${cls.join(' ')}"`:''}${style.length?` style="${style.join(';')}"`:''}>${inner}</span>`;
       h+=inner; i=j;
     }
@@ -594,6 +659,142 @@ function applyFormat(key, val){
   renderEditor(); setSel(a,b); refresh();
 }
 
+/* ==========================================================================
+   CENTRE BUTTON (toolbar "⇔", Ctrl+E per line, Ctrl+Shift+E / Shift+click as a block)
+   Pads with U+200E + space units (exportHTML keeps single spaces between non-spaces as plain spaces,
+   so the pattern survives the Infloww paste). Fine-tunes by making some units a smaller size, never
+   larger than the line's own size. Measures in an off-screen copy of the target pane, so it works with
+   the pane hidden.
+   Rules (Cellar, 2026-11-26):
+   - Old padding (CENTRE_PAD_CHARS) next to the selection is stripped and rebuilt on both sides.
+   - Text before and after the selection: the selection sits midway between them; the total padding
+     already there is kept and split evenly ({|    "TEST" |} -> {|   "TEST"  |}).
+   - Text before only: centred between that text and the right edge.  Alone on the line: centred in the line.
+   - Several lines: each line on its own; block mode centres the widest line and gives every line that padding.
+   Target pane: CENTRE_TARGET (mobile for now). For a mobile/PC compromise later, replace centreMeasure()/
+   centreWidth() so they return a combined measurement; nothing else needs to change.
+   Used by: #tbCentre (buildToolbar), editor keydown Ctrl+E. Wiring: ARCHITECTURE.md, "Centre button".
+   ========================================================================== */
+const CENTRE_TARGET = 'mobile';
+const CENTRE_PAD_CHARS = new Set([' ', ' ', '‎', '‏', '​', '⠀', ' ', ' ', 'ㅤ']);
+let _centreBox = null;
+function centreBox(){                     // off-screen measurer styled like #mobTxt
+  if(!_centreBox){
+    _centreBox = document.createElement('div');
+    _centreBox.style.cssText = 'position:fixed;left:-10000px;top:0;visibility:hidden;white-space:pre';
+    document.body.appendChild(_centreBox);
+  }
+  const src = $('mobTxt');
+  _centreBox.className = src.className;
+  for(const lv of LEVELS) _centreBox.style.setProperty('--'+lv, S.sizes.mobile[lv]+'px');
+  return _centreBox;
+}
+function centreWidth(){ return mobileTextWidth(); }
+function centreMeasure(arr){              // rendered width (px) of a run of model chars on one line
+  if(!arr.length) return 0;
+  const box = centreBox(); box.innerHTML = '<span>'+runsHTML(arr)+'</span>';
+  return box.firstChild.getBoundingClientRect().width;
+}
+function centreUnitWidths(st){            // width of one U+200E+space unit per size level, in style st
+  const w = {};
+  for(const lv of LEVELS){ const s = {...st, s:lv}; w[lv] = centreMeasure(textToChars('‎ ‎ ‎ ‎ ', s)) / 4; }
+  return w;
+}
+function centrePad(target, lineLv, st){   // chars for padding about `target` px wide
+  if(target <= 0) return [];
+  const w = centreUnitWidths(st);
+  const top = LEVELS.indexOf(lineLv), small = LEVELS.slice(0, top);
+  const base = w[lineLv];
+  let best = null;
+  const n0 = Math.floor(target / base);
+  // try a few base counts plus up to 3 units of each smaller size; best = smallest error, then fewest odd units
+  const combos = [[]];
+  for(const lv of small){ const next=[]; for(const c of combos) for(let k=0;k<=3;k++) next.push([...c, [lv,k]]); combos.splice(0, combos.length, ...next); }
+  for(let n=Math.max(0,n0-3); n<=n0+1; n++){
+    for(const c of combos){
+      const odd = c.reduce((a,[,k])=>a+k,0);
+      const width = n*base + c.reduce((a,[lv,k])=>a+k*w[lv],0);
+      const err = Math.abs(width - target);
+      if(!best || err < best.err - 0.05 || (Math.abs(err-best.err)<=0.05 && odd < best.odd)) best = {n, c, err, odd};
+    }
+  }
+  const out = [];
+  for(const [lv,k] of best.c) for(let j=0;j<k;j++) out.push(...textToChars('‎ ', {...st, s:lv}));
+  for(let j=0;j<best.n;j++) out.push(...textToChars('‎ ', {...st, s:lineLv}));
+  return out;
+}
+function centreLineLevel(core){           // the line's size = largest size in the selected text
+  let i = 0; for(const c of core) i = Math.max(i, LEVELS.indexOf(c.s)); return LEVELS[i];
+}
+function centrePadStyle(core){ const c = core.find(x=>!CENTRE_PAD_CHARS.has(x.t)) || core[0]; return {...pick(c), b:false, i:false}; }
+// Centre chars[a..b) inside the line [ls..le). Returns the replacement for [ls..le) and the core's new range.
+function centreOneLine(line, a, b){
+  const isPad = c => CENTRE_PAD_CHARS.has(c.t);
+  while(a<b && isPad(line[a])) a++;
+  while(b>a && isPad(line[b-1])) b--;
+  if(a===b) return null;
+  let l = a; while(l>0 && isPad(line[l-1])) l--;
+  let r = b; while(r<line.length && isPad(line[r])) r++;
+  const before = line.slice(0, l), core = line.slice(a, b), after = line.slice(r);
+  const oldL = line.slice(l, a), oldR = line.slice(b, r);
+  const W = centreWidth(), wB = centreMeasure(before), wC = centreMeasure(core);
+  let L, R = 0;
+  if(after.length){ const P = centreMeasure(oldL) + centreMeasure(oldR); L = R = P/2; }
+  else L = (W - wB - wC) / 2;
+  if(L < 0) return {error:'does not fit on one mobile line'};
+  const lv = centreLineLevel(core), st = centrePadStyle(core);
+  const padL = centrePad(L, lv, st), padR = after.length ? centrePad(R, lv, st) : [];
+  return {chars:[...before, ...padL, ...core, ...padR, ...after], coreStart: before.length + padL.length, coreLen: core.length};
+}
+function centreSelection(block){
+  ed.focus(); syncFromDom();
+  const sel = getSel(); if(!sel){ toast('Select the text to centre'); return; }
+  let [a, b] = sel;
+  // whole line when nothing is selected
+  let ls = a; while(ls>0 && chars[ls-1].t!=='\n') ls--;
+  if(a===b){ a = ls; while(b<chars.length && chars[b].t!=='\n') b++; }
+  // collect the lines the selection touches: [lineStart, lineEnd, selA, selB] in model indices
+  const lines = []; let s = ls;
+  while(s <= b && s <= chars.length){
+    let e = s; while(e<chars.length && chars[e].t!=='\n') e++;
+    lines.push([s, e, Math.max(a, s), Math.min(b, e)]);
+    if(e>=chars.length) break; s = e + 1;
+    if(s > b) break;
+  }
+  const isPad = c => CENTRE_PAD_CHARS.has(c.t);
+  const results = [];
+  if(block){
+    const W = centreWidth(); let widest = 0, lv = 'xs', st = null;
+    const trimmed = lines.map(([ls2, le]) => {
+      const line = chars.slice(ls2, le); let i = 0; while(i<line.length && isPad(line[i])) i++;
+      let j = line.length; while(j>i && isPad(line[j-1])) j--;
+      const body = line.slice(i, j);
+      if(body.length){ widest = Math.max(widest, centreMeasure(body)); const l2 = centreLineLevel(body); if(LEVELS.indexOf(l2) > LEVELS.indexOf(lv)) lv = l2; st = st || centrePadStyle(body); }
+      return line.slice(i);   // keep trailing text as is; only leading padding is rebuilt
+    });
+    if(!st){ toast('Nothing to centre'); return; }
+    if(widest > W){ toast('Widest line does not fit on one mobile line'); return; }
+    const pad = centrePad((W - widest)/2, lv, st);
+    lines.forEach(([ls2, le], k) => { if(trimmed[k].length) results.push({ls:ls2, le, chars:[...pad.map(c=>({...c})), ...trimmed[k]]}); });
+  } else {
+    const errs = [];
+    for(const [ls2, le, sa, sb] of lines){
+      const res = centreOneLine(chars.slice(ls2, le), sa - ls2, sb - ls2);
+      if(!res) continue;
+      if(res.error){ errs.push(res.error); continue; }
+      results.push({ls:ls2, le, chars:res.chars});
+    }
+    if(errs.length && !results.length){ toast('Selection ' + errs[0]); return; }
+    if(errs.length) toast(errs.length + ' line(s) skipped: ' + errs[0]);
+  }
+  if(!results.length){ toast('Nothing to centre'); return; }
+  pushHistory();
+  let shift = 0;
+  for(const r of results){ chars.splice(r.ls + shift, r.le - r.ls, ...r.chars); shift += r.chars.length - (r.le - r.ls); }
+  const first = results[0].ls, last = results[results.length-1];   // reselect the centred lines
+  renderEditor(); setSel(first, last.le + shift); pending = null; refresh();
+}
+
 /* ---- editor events ---- */
 ed.addEventListener('beforeinput', e=>{
   const t=e.inputType;
@@ -633,6 +834,7 @@ ed.addEventListener('keydown', e=>{
   else if(mod && k==='b'){ e.preventDefault(); applyFormat('b'); }
   else if(mod && k==='i'){ e.preventDefault(); applyFormat('i'); }
   else if(mod && k==='u'){ e.preventDefault(); }
+  else if(mod && k==='e'){ e.preventDefault(); centreSelection(e.shiftKey); }   /* centre button */
 });
 ed.addEventListener('paste', e=>{
   e.preventDefault();
@@ -764,6 +966,190 @@ function applyFont(id){
 }
 
 /* ==========================================================================
+   SYMBOLS PANEL: toolbar "✦ Symbols" opens #symPanel, docked under the toolbar.
+   Symbols tab = SYM_CATS (from aestheticsymbols.me, 2026-12-04; categories as on the site) + "Recently used".
+   Borders tab = the user's saved blocks (S.borders, styles kept).
+   Everything inserts at the editor cursor through the model (modelInsertText / modelReplace), so undo works.
+   ========================================================================== */
+const SYM_CATS = [
+  ["Popular", [": ̗̀➛", "ʬʬ", "﹒⪩⪨﹒", "⊂⊃", "𓆩♡𓆪", "𓆩ᥫ᭡𓆪", "🗝️", "ׂׂૢ", "╰┈➤", "✎", "- ,,", "-‘๑’-", "・❥・", "༊*·˚", "˗ˏˋ ´ˎ˗", "☄. *. ⋆", "˚ ༘♡ ⋆｡˚", "ੈ✩‧₊˚", "✧.*", "ೃ⁀➷", "⋆·˚ ༘ *", "ˏˋ°•*⁀➷", "·˚ ༘", "*ೃ༄", ".ೃ࿐", "*ੈ✩‧₊˚", "⋆.ೃ࿔*:･", "˚₊· ͟͟͞͞➳❥", "┊͙ ˘͈ᵕ˘͈", "⍣ ೋ", "‗ ❍", "¡! ❞", "﹌﹌﹌", "彡", "▓", "ღ", "ꕥ", "‿‿‿‿", "*+:｡.｡", "•·.·''·.·•", "·˚ ༘₊· ͟͟͞͞꒰➳", "* ˚ ✦", "ೄྀ࿐ ˊˎ-", "シ", ". . . . . ╰──╮", "╭──╯ . . . . .", "↳ ❝ [] ¡! ❞", "- ͙۪۪̥˚┊❛ ❜┊˚ ͙۪۪̥◌", "✧˚ · .", "˚ · .", "༉‧₊˚.", "'*•.¸♡ ♡¸.•*'", "+*:ꔫ:*﹤", "﹥*:ꔫ:*+ﾟ", "⋆ ˚｡⋆୨୧˚", "˚୨୧⋆｡˚ ⋆", "✧･ﾟ: *✧･ﾟ:*", "*:･ﾟ✧*:･ﾟ", "୨⎯ \"text\" ⎯୧", "︶꒦꒷♡꒷꒦︶", "⇢ ˗ˏˋ text ࿐ྂ", "≡;- ꒰ °text ꒱", "₊˚ପ⊹", "≪•◦ ❈ ◦•≫", "( :̲̅:̲̅:[̲̅:★:]̲̅:̲̅:̲̅:̲̅)", "۰ ۪۪۫۫ · 🩰", "₍ ᐢ.ˬ.ᐢ₎˚୨୧", "𖨆♡𖨆", "𓍊𓋼𓍊𓋼𓍊", "❥ 🅞🅜🅖 ᭄ ❤ 🌹", "(๛ ˘ ³˘ )♡", "𓆙"]],
+  ["Dividers", ["┊┊┊┊ ➶ ❁۪ ｡˚ ✧", "┊┊┊✧ ⁺ ⁺ 　°", "┊┊❁ཻུ۪۪♡ ͎. ｡˚ 　　°", "┊┊.", "┊ ➶ ｡˚ 　　°", "*. * ·", "_________ ׂׂૢ་༘࿐", "┊ ⋆ ┊ . ┊ ┊", "┊ ┊⋆ ┊ .", "┊ ┊ ⋆˚ ⁭", "✧. ┊ ⁭ ⁭ ⁭ ⁭", "⋆ ★", "︶︶︶︶༉‧₊˚.", "┊ ┊ ┊. ➶ ˚", "┊ ┊ ┊ ˚✧", "┊ ˚➶ ｡˚", "˚ · • . ° .", "┊ ┊", "┆ ┆ ┆ ┆⋆", "┆ ┆ ┆જ ✾", "┆ ° ♡ • ➵ ✩ ◛ °", "┆彡"]],
+  ["Hanging stars", ["＊*•̩̩͙✩•̩̩͙*˚", "˚*•̩̩͙✩•̩̩͙*˚＊", "·͙*̩̩͙˚̩̥̩̥*̩̩̥͙　✩　*̩̩̥͙˚̩̥̩̥*̩̩͙‧͙", ".·͙*̩̩͙˚̩̥̩̥*̩̩̥͙　✩　*̩̩̥͙˚̩̥̩̥*̩̩͙‧͙ .", "*̩̩̥͙　-•̩̩͙-ˏˋ⋆", "⋆ˊˎ-•̩̩͙-　*̩̩̥͙", "·̩̩̥͙＊*•̩̩͙✩•̩̩͙*˚", "˚*•̩̩͙✩•̩̩͙*˚＊·̩̩̥͙", "-ˏˋ♥̩͙♥̩̩̥͙♥̩̥̩ ⑅", "⑅ ♥̩̥̩♥̩̩̥͙♥̩͙ˊˎ", "༝̩̩̥͙ ༓༝̩̩̥͙ ⊹", "⊹༝̩̩̥͙ ༓༝̩̩̥͙", "⁎̩͙ ⁑̩͙̩͙ ⁂̩̩͙͙", "⁂̩̩͙͙ ⁑̩͙̩͙ ⁎̩͙", "ˏ⸉ˋ‿̩͙‿̩̩̥͙̽‿̩͙", "‿̩̥̩‿̩̩̥͙̽‿̩͙ˊ⸊ˎ", "﹥ˏˋ♡̩͙♡̩̩̥͙♡̩̥̩", "♡̩̥̩♡̩̩̥͙♡̩͙ˊˎ﹤", "-ˏ͛⑅　‧̥̥͙‧̥̥ ̥ ̮ ̥ ⊹ ‧̫‧ ⊹ ̥ ̮ ̥ ‧̥̥‧̥̥͙　⑅ˏ͛-", "┉ˏ͛ ༝̩̩̥͙ ⑅͚˚　　 ҉　　⑅͚˚ ͛༝̩̩̥͙ ˎ┉"]],
+  ["Sparkles", ["˚₊· ͟͟͞͞➳❥", "✧･ﾟ: *✧･ﾟ:*", "*:･ﾟ✧*:･ﾟ✧", ".・゜゜・", "・゜゜・．", "｡･ﾟﾟ･", "･ﾟﾟ･｡", "༶•┈┈⛧┈♛", "✧༺♥༻∞", "⋆ ˚｡⋆୨୧˚", "*:..｡o○", "ﾟ+*:ꔫ:*﹤", "*+:｡.｡", "♥*♡∞:｡.｡", "‧̍̊˙˚˙ᵕ꒳ᵕ˙˚˙", "*°:⋆ₓₒ", "ₓ˚. ୭ ˚○◦˚.˚◦○˚ ୧ .˚ₓ", "༄ؘ ۪۪۫۫ ▹▫◃ ۪۪۫۫ ༄ؘ", "｡ₓ ू ₒ ु ˚ ू ₒ ु ₓ｡", "∞ ₒ ˚ ° 𐐒", "｡･:*:･ﾟ★,｡･:*:･ﾟ☆", ".・゜-: ✧ :-", "⋇⋆✦⋆⋇", "⭒❃.✮:▹", "‧͙⁺˚*･༓☾", ".｡*ﾟ+.*.｡", "ﾟ+..｡*ﾟ+", "☆.｡.:*", "☆○o", "【☆】★【☆】", ".・。.・゜✭・.・✫・゜・。.", ".⋆｡⋆☂˚｡⋆｡˚☽˚｡⋆.", ".｡❅*⋆⍋*∞*｡", "˱ 𓈒 𓈊 ┈ 𓈒 ˲", "✺✳ ┅ ⑅ ┅ ✳✺", "✧༝┉˚*❋ ❋*˚┉༝✧", "ততততত", "✲꘏ ꘏ ꘏ ꘏✲", "-ˋˏ✄┈┈┈┈", "✧○ꊞ○ꊞ○ꊞ○✧", "✼　 ҉ 　✼　 ҉ 　✼", "✼　 ҉　 ҉　 ҉　 ҉　✼", "°。°。°。°。°。°。", "︵‿︵‿︵‿︵", "■□■□■□■□■□■", "●○●○●○●○●○●", "▼△▼△▼△▼△▼", "●～●～●～●～", "●・○・●・○・●", "■━■━■━■", "⌒⌒⌒⌒⌒⌒", "◇─◇──◇─◇"]],
+  ["Borders", ["┏ ┐", "└ ┛", "╔ ╗", "╚ ╝", "-ˋˏ [] ˎˊ", "✧*̥˚ type *̥˚✧", "┌─── ∘°❉°∘ ───┐", "└─── °∘❉∘° ───┘", "┌── ⋆⋅☆⋅⋆ ──┐", "└── ⋆⋅☆⋅⋆ ──┘", "╔══ ≪ °❈° ≫ ══╗", "╚══ ≪ °❈° ≫ ══╝", "╔══ஓ๑♡๑ஓ══╗", "╚══ஓ๑♡๑ஓ══╝", "╔═*.·:·.✧ ✦ ✧.·:·.*═╗", "╚═*.·:·.✧ ✦ ✧.·:·.*═╝", "┌──────┐", "└──────┘", "╔══════╗", "╚══════╝", "╒══════╕", "╘══════╛", "╭─────╮", "╰─────╯", "‿︵‿︵୨˚̣̣̣͙୧ - - ୨˚̣̣̣͙୧‿︵‿︵", "┏━°⌜ 赤い糸 ⌟°━┓", "┗━°⌜ 赤い糸 ⌟°━┛", "┏━✦❘༻༺❘✦━━┓", "┗━✦❘༻༺❘✦━━┛", "┏ •◦இ•◦ ┓", "┗ •◦இ•◦ ┛", "┍━☽【❖】☾━┑", "┕━☽【❖】☾━┙", "╔══ ❀•°❀°•❀ ══╗", "╚══ ❀•°❀°•❀ ══╝", "┌── •✧• ──┐", "└── •✧• ──┘", "╔═.✾. ════╗", "╚════.✾. ═╝", "┏━•❃°•°❀°•°❃•━┓", "┗━•❃°•°❀°•°❃•━┛", "╭── ⋅ ⋅ ── ✩ ── ⋅ ⋅ ──╮", "╰── ⋅ ⋅ ── ✩ ── ⋅ ⋅ ──╯", "┌──❀*̥˚───❀*̥˚─┐", "└───❀*̥˚───❀*̥˚┘", "╭┈┈┈┈╮", "╰┈┈┈┈╯", "•---------•", "《--¤--¤--》", "╔══•●•══╗", "╚══•●•══╝", "..••°°°°••..", "°°••....••°°", "┌──═━┈━═──┐", "└──═━┈━═──┘", "╭─〔❨✧✧❩〕─╮", "╰─〔❨✧✧❩〕─╯", "╔══《✧》══╗", "╚══《✧》══╝", "╭ ─┉─ • ─┉─ ╮", "╰ ─┉─¡! • !¡─┉─ ╯"]],
+  ["Dots", ["•", "◦", "◘", "◙", "○", "☄. *. ⋆", "•°. *࿐", "••●••", "═........═", "─┉┈◈◉◈┈┉", ".·:*¨༺ ༻¨*:·.", "┊ ┊ ┊ ┊", ".·:*¨ ¨*:·.", "•,¸,.·' '·.,¸,•", "..••°°°°••..", "°°••....••°°", "• • • • • • •", "°:. *₊ ° . ° .•", "︑︒⚬∙︓·⠄", "•---------•", "»--•--«", ".⋅ ۵♡۵ ⋅.", ".・゜゜・　　・゜゜・．", "｡･ﾟﾟ･　　･ﾟﾟ･｡", "*+:｡.｡　　｡.｡:+*", "★・・・・・・★", "°。°。°。°。°。", "。°。°。°。°。°", "●・○・●・○・●", "●～●～●～●～●", "ʰ͙ᵉ͙ˡ͙ˡ͙ᵒ͙", ".·:*¨ ✘♚✘ ¨*:·.", ".·:*¨¨* ≈☆≈ *¨¨*:·.", ".　 . • ☆ . ° .• °:. *₊ ° . ☆"]],
+  ["Music", ["♯", "♬", "♫", "♪", "🎵", "♩", "♮", "♭", "🎶", "🎼", "🎧", "📻", "🎹", "🎷", "🎸", "🎻", "🎺", "🎤", "📣", "📢", "🔊", "↠ⁿᵉˣᵗ ˢᵒⁿᵍ ↺ ʳᵉᵖᵉᵃᵗ ⊜ ᵖᵃᵘˢᵉ", "ᴠᴏʟᴜᴍᴇ : ▮▮▮▮▮▮▯▯▯", "0:00 ───|────── 0:00", "↻ ◁ II ▷ ↺", "1:35 ───ㅇ───── 3:47", "► ▌▌ ■", "↺ ᴿᴱᴾᴱᴬᵀ ‖ ᴾᴬᵁˢᴱ ≫ ᴺᴱˣᵀ ˢᴼᴺᴳ", "∞ ↺", "Volume: ■■■■■□□□", "volυмe : ▁▂▃▄▅▆▇▉", "↻ ◁ || ▷", "◁◁ ▐ ▌ ▷▷", "⇄ ◃◃ ⅠⅠ ▹▹ ↻", "|◁ II ▷|", "▁ ▂ ▃ ▄ ▅ ▆ █ 100 %", "↺͏͏ ° < ll >> ⋮≡", "ᴺᴼᵂ ᴾᴸᴬᵞᴵᴺᴳ : Song Title", "0:57 ————|——— -2:10", "┏━━━ ━━━┓", "┗━━━ ━━━┛", ".~°~•~.~°"]],
+  ["Loading bars", ["▒▒▒▒▒▒▒▒▒▒ 100%", "ᴄᴏᴍᴘʟᴇᴛᴇ!", "██ 20% *___*", "███ 40% *___*", "████ 60% *___*", "█████ 80% *___*", "██████ 100% *___*", "1%", "15%", "30%", "70%", "99%", "100%", "↺1%", "↺18%", "↺35%", "↺67%", "↺99%", "█▒▒▒▒▒▒▒▒▒", "███▒▒▒▒▒▒▒", "█████▒▒▒▒▒", "███████▒▒▒", "██████████", "𝐍𝐨𝐰 𝐥𝐨𝐚𝐝𝐢𝐧𝐠. . .", "⋘ 𝑃𝑙𝑒𝑎𝑠𝑒 𝑤𝑎𝑖𝑡... ⋙", "⋘ 𝑙𝑜𝑎𝑑𝑖𝑛𝑔 𝑑𝑎𝑡𝑎... ⋙", "⋘ ᴛʀʏ ʟᴀᴛᴇʀ... ⋙"]],
+  ["Hearts", ["♡", "❤", "♥", "❤️️", "❥", "❣", "۵", "𓆩♡𓆪", "𓆩ᥫ᭡𓆪", "𓆩⟡𓆪", "💀", "🕊", "𓆩☻𓆪", "ꨄ︎", "ᰔᩚ", "𓆩ꨄ︎𓆪", "🕷", "𓆙", "𓂸", "𓀐𓂸", "🗝️", "︶꒦꒷♡꒷꒦︶", "˚₊· ͟͟͞͞➳❥", "◛⑅·˚ ༘ ♡", "⌦ .｡.:*♡", "❁ཻུ۪۪♡", "˚ ༘♡ ⋆｡˚", "'*•.¸♡ ♡¸.•*'", "꘎♡━━━━━♡꘎", "⑅ ♥̩̥̩♥̩̩̥͙♥̩͙ˊˎ", "｡.｡:∞♡*♥", "˚ ༘♡ ⋆｡˚ ❀", "ੈ♡˳", "*ೃ༄ ani˚◞♡ ⃗", "*(*❦ω❦)*", ". ˚◞♡ ⃗ *ೃ༄", "︵‿︵‿୨♡୧‿︵‿︵", "˚ ༘♡ ·˚ ₊˚ˑ༄ؘ", "˚ ༘♡ ⋆｡˚ ꕥ", "♡˗ˏ✎*ೃ˚ :cherries: :;", "͙ ͙۪۪̥ ͙ ♡𐡘 𐡘 𐡘 𐡘♡ ͙ ͙۪۪̥ ͙", "♡.﹀﹀﹀﹀.♡", "╭┉┈◦ೋ•◦❥•◦", "˚ ༘♡ ·˚꒰ᥕᥱᥣᥴ᥆꧑ᥱ t᥆ ꧑ᥡ bᥣ᥆g꒱ ₊˚ˑ༄", "(ㅅ´ ˘ `)♡ 朋友｡ ⊹˚.⋆", "︶︶ ꒱ ﹀↷♡ ꒱..°", "┆ ° ♡ • ➵ ✩ ◛ °", "✎ (❁ᴗ͈ˬᴗ͈) ༉‧ ♡*.✧", "┊┊❁ཻུ۪۪♡ ͎. ｡˚ °", "*･῾ ᵎ⌇ ⁺◦ 💘 ✧.*", "🖤⃝🇷𓊈𒆜ɖʝ ȶɦǟռӄֆ 𒆜𓊉࿐☠️", "(๛ ˘ ³˘ )♡", "𖨆♡𖨆", "{.⋅ ۵♡۵ ⋅.}", "‧̍̊·̊‧̥°̩̥˚̩̩̥͙°̩̥‧̥·̊‧̍̊ ♡ °̩̥˚̩̩̥͙°̩̥ ·͙*̩̩͙˚̩̥̩̥*̩̩̥͙·̩̩̥͙*̩̩̥͙˚̩̥̩̥*̩̩͙‧͙ °̩̥˚̩̩̥͙°̩̥ ♡ ‧̍̊·̊‧̥°̩̥˚̩̩̥͙°̩̥‧̥·̊‧̍̊"]],
+  ["Flowers", ["⚘", "⚜", "💮", "✾", "✿", "🌺", "🍀", "🌻", "🌼", "❃", "🌸", "❀", "❁", "🌹", "🌷", "˚ ༘♡ ⋆｡˚ ❀", "*･῾ ᵎ⌇ ⁺◦ 💮 ✧.*", "˚ ༘♡ ⋆｡˚ ꕥ", "❁text❁", "-ˋˏ ༻❁༺ ˎˊ-", "*＊✿❀　❀✿＊*", ".•° ✿ °•.", "°•. ✿ .•°", "❀。• *₊°。 ❀°。", "ೋღ 🌺 ღೋ", "✧❁❁✧✿✿✧❁❁✧", "❛ ━━･❪ ❁ ❫ ･━━ ❜", "━。゜✿ฺ✿ฺ゜。━", "❁ ≖≖✿❁ ≖≖ ❁", "... ✿°•∘ɷ∘•°✿ ..", "....::::**•°✾°•**::::....", "*＊✿❀○❀✿＊*", "°˖✧✿✧˖°", "✯¸.•´*¨`*•✿ ✿•*`¨*`•.¸✯", "╔⏤⏤⏤╝❀╚⏤⏤⏤╗", "╚⏤⏤⏤╗❀╔⏤⏤⏤╝", "╱╲❀╱╲╱╲❀╱╲", "─•~❉᯽❉~•─", "»•» 🌸 «•«", "❉ ╤╤╤╤ ✿ ╤╤╤╤ ❉", "❉ ╧╧╧╧ ✿ ╧╧╧╧ ❉"]],
+  ["Stars", ["✪", "★", "☆", "✡", "✭", "✮", "✩", "✬", "✯", "✫", "✰", "🌟", "✦", "✧", "⁂", "✨", "⁑", "ᕯ", "💫", "🌠", "𓇻", "𓆩⟡𓆪", "➶-͙˚ ༘✶", "•◌•◌•★•◌•◌•", "───※ ·❆· ※───", "════ ⋆★⋆ ════", "*✧･ﾟ: *✧･ﾟ:", "─── ⋆⋅☆⋅⋆ ──", ".•*•.•*•.", "•┈••✦ ❤ ✦••┈•", "☾ ⋆*･ﾟ:⋆*･ﾟ", "✧⋄⋆⋅⋆⋄✧⋄⋆⋅⋆⋄✧", "≪ °❈° ≫≪ °❈° ≫", "∘₊✧──────✧₊∘", "＊*•̩̩͙✩•̩̩͙*˚", "✬ text ✬", "┊͙✧˖*°࿐", "*ੈ✩‧₊˚", "✧˖*°࿐", "❝ ❞ ✧ ೃ༄", "｡･:*˚:✧｡", "┊┊┊┊ ➶ ❁۪ ｡˚ ✧", "┊┊┊✧ ⁺ ⁺ 　°", "*. * ·", "┊ ⋆ ┊ . ┊ ┊", "┊ ┊⋆ ┊ .", "┊ ┊ ⋆˚ ⁭", "✧. ┊ ⁭", "⋆ ★", "✧ ˚ 　· 　　 .", "↶*ೃ✧˚. ❃ ↷ ˊ-", "✦✧✦✧", "★。＼｜／。★", "★。／｜＼。★", "☆。*。☆。", "*.·:·.✧ ✦ ✧.·:·.*", "•❅───✧❅✦❅✧───❅•", "◦◦,`°.✽✦✽.◦.✽✦✽.°`,◦◦", "───✱*.｡:｡✱*.:｡✧*.｡✰ ───", "─── ･ ｡ﾟ☆: *.☽ .* :☆ﾟ. ───", "══✿══╡°˖✧✿✧˖°╞══✿══", "* . °•★|•°∵ ∵°•|☆•° . *", "₊˚ʚ ᗢ₊˚✧ ﾟ."]],
+  ["Arrows", ["→", "↑", "←", "↓", "↖", "↗", "↘", "↙", "↕", "⇿", "➔", "➤", "➨", "➽", "➼", "➻", "➺", "➥", "➠", "➳", "➸", "⥉", "⟿", "↺", "↻", "ˏˋ°•*⁀➷", "·˚ ༘₊· ͟͟͞͞꒰➳", ": ̗̀➛", "┊┊┊┊ ➶ ❁۪ ｡˚ ✧", "┊ ➶ ｡˚ °", "┊ ˚➶ ｡˚ ☁️", "↶*ೃ✧˚. ❃ ↷ ˊ-", "╰┈➤ ❝ [text] ❞", ". . . ⇢ ˗ˏˋ [text] ࿐ྂ", "╰─▸ ❝ @[user]", "»»——⍟——««", "»»———-　　———-««", "̶̶̶̶  «̶ ̶̶̶ ̶ «̶ ̶̶̶ 　　　　 ̶ ̶ ̶»̶ ̶̶̶ ̶ »̶ ̶̶̶  ", "‿̩̥̩‿̩̩̥͙̽‿̩͙ˊ⸊ˎ", "↳˗ˏˋtextˊˎ˗ ↴", "♡̩̥̩♡̩̩̥͙♡̩͙ˊˎ﹤", "-ˏ͛⑅　‧̥̥͙‧̥̥ ̥ ̮ ̥ ⊹ ‧̫‧ ⊹ ̥ ̮ ̥ ‧̥̥‧̥̥͙　⑅ˏ͛-", "❍⌇─➭ welcome ﹀﹀ ︵↷", "»»-----------►", "➴➵➶➴➵➶➴➵➶", "⇘          ⇙", "⇗          ⇖", "⇘ : : @[]", "↳-arrow-༉‧₊˚✧"]],
+  ["Circles", ["°。°。°。°。°。°。", "。°。°。°。°。°", "●○●○●○●○●", "●～●～●～●～", "●・○・●・○・●", "■━■━■━■", "⌒⌒⌒⌒⌒", "▣-▣-▣-▣-▣", "★○★○★○★", "◇──◆──◇──◆", "◈━◈━◈━◈━◈", "◈◆◈◆◈◆◈◆◈", "━◦○◦━◦○◦━", "✼　 ҉　 ҉　 ✼", "✼　 ҉ 　✼　 ҉ 　✼", "✧○ꊞ○ꊞ○ꊞ○ꊞ○✧", ".・。.・゜✭・.", "∞ ₒ ˚ ° 𐐒", "｡ₓ ू ₒ ु ˚", "ₓ˚. ୭ ˚○◦˚.", "*:..｡o○", ".・゜゜・", "｡･ﾟﾟ･", "∘°∘♡∘°∘", "•·.·´`·.·••", "◦•●◉✿✿◉●•◦", "●∘◦❀◦∘●", "● text●", "○ text○", "~●○°●○°●○~", "..••°°°°••..", "°°••....••°°", "•----------•", "━ ◦ ❖ ◦━", "《--¤--¤--¤--》", "──⇌••⇋──", "≪ ◦ ❖ ◦ ≫", "──●◎●──", "✩̣̣̣̣̣ͯ┄•͙✧⃝•͙┄✩ͯ•͙͙✧⃝•͙͙✩ͯ"]],
+  ["Rectangles", ["□", "░", "■", "☒", "☐", "❒", "▥", "▤", "▦", "▧", "▨", "▩", "◧", "◨", "◩", "◪", "◫", "◰", "◱", "◲", "◳", "▭", "▯", "⌧", "▒", "▓", "▢", "▬", "▮", "⊞", "⊟", "⊠", "⊡", "┴┈┈■┈┈┴", "┬┈┈□┈┈┬", "▢▢▢", "╔. ■ .═══════╗", "╚═══════. ■ .╝", "╔════▣◎▣════╗", "╚════▣◎▣════╝", "▣▣▣▣▣▣▣▣▣▣▣▣", "◆:*:◇:*:◆:*:◇:*:◆", "▃▃▃▃▃▃▃", "◢◤◢◤◢◤◢◤◢◤◢◤◢◤", "█ ✪ █▓▓▓▓▓▓▓▓▓█ ✪ █", "▰▰▰▰▰▰▰▰▰▰▰▰", "▐░░░░░░░░░░░░░▌", "█▒▒▒▒▒█ ◈ █▒▒▒▒▒█", "◇◆◇◆◇◆◇◆◇", "■□■□■□■□■□■□■□■", "✧ ▬▭▬ ▬▭▬ ✦✧✦ ▬▭▬ ▬▭▬ ✧", "◈◈◈▣▣◈◈◈▣▣◈◈◈", "▂ ▃ ▄ ▅ ▆ ▇ █ █ ▇ ▆ ▅ ▄ ▃ ▂"]],
+  ["Triangles", ["▲", "▼", "◄", "►", "△", "▽", "▷", "◁", "▵", "▹", "▿", "◃", "▴", "▸", "▾", "◂", "▻", "◅", "◬", "◭", "◮", "◢", "◣", "◥", "◤", "◹", "◸", "◿", "◺", "⏃", "⍋", "⌲", "⊲", "⊳", "━━▲━━", "▔▔▿▔▔", "◤◢◣◥◤◢◣◥◤◢◣◥", "❢◥ ▬▬▬ ◆ ▬▬▬ ◤❢", "»»----------►", "◥✥◤", "◢✥◣", "◄░░░░░░►", "◤──•~❉᯽❉~•──◥", "◣──•~❉᯽❉~•──◢", "◤━━━━━━━━━━━◥", "◣━━━━━━━━━━━◢", "° ∆ ------ ••• ----- ∆ °"]],
+  ["Brackets", ["『", "』", "「", "」", "【", "】", "〔", "〕", "︵", "︶", "︷", "︸", "︹", "︺", "︻", "︼", "︽", "︾", "︿", "﹀", "﹁", "﹂", "﹃", "﹄", "（", "）", "＜", "＞", "｛", "｝", "〖", "〗", "〘", "〙", "〚", "〛", "«", "»", "《", "》", "≫", "≪", "『••✎••』", "︻⋆︻⋆︻⋆︻⋆︻", "︼⋆︼⋆︼⋆︼⋆︼", "┍━━━━━»•» 🌺 «•«━┑", "┕━»•» 🌺 «•«━━━━━┙", "⌢⌢⌢⌢⌢⌢", "⌣⌣⌣⌣⌣⌣", "┈ ⋞ 〈 ⏣ 〉 ⋟ ┈", "⚛》》》◆《《《⚛", "- - ┈┈∘┈˃̶༒˂̶┈∘┈┈ - -", "》* 。 • ˚ ˚ ˛ * 。° 。 • ˚《", "≪ °❈° ≫", "»»-------¤-------««"]],
+  ["Fancy text", ["𓆩ᥫ᭡𓆪", "𓆩ꨄ︎𓆪", "˗ˏˋ꒰ 🍒 ꒱", "ˏˋ°•*⁀➷", "༊*·˚", "⋆·˚ ༘ *", "・❥・", "ೃ⁀➷", "-‘๑’-", "✧.*", "ੈ✩‧₊˚", "˚ ༘♡ ⋆｡˚", "☄. *. ⋆", "╰┈➤", ": ̗̀➛", "*ೃ༄", ".ೃ࿐", "*ੈ✩‧₊˚", "˚₊· ͟͟͞͞➳❥", "┊͙ ˘͈ᵕ˘͈", "⍣ ೋ", "‗ ❍", "¡! ❞", "ׂׂૢ", "︶︶︶︶༉‧₊˚", "✧ ˚ · .", "┊ ┊", "﹉﹉﹉", "˚ ◌༘♡ ⋆｡˚ ꕥ", ". . . . ╰──╮", "╭──╯ . . . .", "♡.﹀﹀﹀﹀.♡", "﹌﹌", "﹋﹋", "╭┈◦•◦❥•◦", "︶︶︶︶", "-- -͙-", "⇢ ˗ˏˋ Bio", "❛ Name ༉‧₊˚", "·˚ ◌༘₊· ͟͞꒰➳ Hi", "↳ *Text* ༉‧₊˚✧", "'*•.¸♡ Name ♡¸.•*'", "- ̥۪͙۪˚┊❛ Fancy Text ❜┊˚ ̥۪͙۪◌", "- ', Text ꒱ ↷", "₊❏❜ ⋮Text ⌒", "\"=⌕ Text /", "↳ ❝ [Fancy text] ¡! ❞", "≡;- ꒰ °Name ꒱", "... [Name] ◌ೄ", "╭┈──── ◌ೄ◌ྀ ˊˎ", "╰┈➤ ❝ [Fancy text]", "·˚ ◌༘͙[Text] ! ˊ", "『 ↳✧･ﾟ t e x t ;", "↳ fancy ༉‧₊", "•·.·''·.·•Text•·.·''·.·", "↳˳;; ❝ fonts ᵕ̈೫˚∗", "-ˏˋ Text here ˊˎ", ". . . ⇢ ˗ˏˋ fancy ࿐ྂ", "❜ ─ text ─ ❛", "୨⎯ \"Text\" ⎯୧", "⎯⎯ ୨ Text ୧ ⎯⎯", "● copy●", "○ paste○"]]
+];
+const SYM_RECENT_MAX = 24;
+const BD_CATS = ['My borders'];
+let symTab = 'sym';   // 'sym' | 'bd'
+let symList = [];     // symbols in the grid now (buttons carry an index into it)
+
+function symCats(){
+  const r = (S.symRecent||[]).filter(x=>typeof x==='string' && x);
+  return r.length ? [['Recently used', r], ...SYM_CATS] : SYM_CATS;
+}
+function symOpen(on, fromKeyboard){
+  const p=$('symPanel'), b=$('tbSym');
+  if(on===undefined) on=p.hidden;
+  p.hidden=!on; b.classList.toggle('on', on); b.setAttribute('aria-expanded', String(on));
+  if(on){ renderSymPanel(); if(fromKeyboard){ const c=p.querySelector('.symCat.on'); if(c) c.focus(); } }
+  else if(fromKeyboard) b.focus(); else ed.focus();
+}
+// The editor range to insert into: the live selection, else the last one (focus may be in the panel).
+function symTarget(){
+  syncFromDom();
+  const s = getSel() || lastEdSel || [chars.length, chars.length];
+  const a=Math.min(s[0], chars.length), b=Math.min(s[1], chars.length);
+  ed.focus(); setSel(a, b); return [a, b];
+}
+function insertSymbol(text){
+  symTarget(); modelInsertText(text);
+  S.symRecent = [text, ...(S.symRecent||[]).filter(x=>x!==text)].slice(0, SYM_RECENT_MAX);
+  saveSettingsSoon();
+}
+function insertStyled(arr){
+  const [a,b]=symTarget(); pushHistory();
+  modelReplace(a, b, arr.map(c=>({t:c.t, ...pick(c)})));
+}
+
+function renderSymPanel(){
+  document.querySelectorAll('#symHead [role=tab]').forEach(t=>{
+    const on=t.dataset.tab===symTab; t.setAttribute('aria-selected', String(on)); t.tabIndex=on?0:-1;
+  });
+  const cats = symTab==='sym' ? symCats().map(c=>[c[0], c[1].length]) : BD_CATS.map(c=>[c, S.borders.length]);
+  let cur = symTab==='sym' ? S.symCat : S.bdCat;
+  if(!cats.some(c=>c[0]===cur)) cur=cats[0][0];
+  $('symCats').innerHTML = cats.map(([c,n])=>`<button type="button" class="symCat${c===cur?' on':''}" data-cat="${esc(c)}" aria-pressed="${c===cur}" tabindex="${c===cur?0:-1}">${esc(c)}<span class="n">${n}</span></button>`).join('');
+  $('symCats').setAttribute('aria-label', symTab==='sym' ? 'Symbol categories' : 'Border collections');
+  $('symMain').setAttribute('aria-labelledby', symTab==='sym' ? 'symTabSym' : 'symTabBd');
+  if(symTab==='sym') renderSymGrid(cur); else renderBorders(cur);
+}
+function renderSymGrid(cat){
+  symList = (symCats().find(c=>c[0]===cat) || [null, []])[1];
+  $('symMain').innerHTML = `<div class="symGrid" role="group" aria-label="${esc(cat)}">` +
+    symList.map((s,i)=>`<button type="button" class="symItem" data-i="${i}" tabindex="${i?-1:0}" title="Insert ${esc(s)}">${esc(s)}</button>`).join('') + '</div>';
+}
+function renderBorders(cat){
+  let h='';
+  if(cat===BD_CATS[0]){
+    h += `<div class="bdBar"><button type="button" class="pri" id="bdSave" title="Saves the selected text with its sizes and colours">＋ Save selection as border</button><span class="sp"></span>` +
+         `<button type="button" id="bdExport" ${S.borders.length?'':'disabled'} title="Download your borders as a file, to move them to another computer">Export</button>` +
+         `<button type="button" id="bdImport" title="Add borders from an exported file">Import</button></div>`;
+    if(!S.borders.length) h += `<p class="symEmpty">No saved borders yet. Highlight a border in the message, then click <b>Save selection as border</b>. Its sizes and colours are kept.</p>`;
+    else h += '<div class="bdList">' + S.borders.map((bd,i)=>
+      `<div class="bdCard"><button type="button" class="bdIns" data-my="${i}" title="Insert at the cursor"><div class="bdPrev">${runsHTML(bd.chars)}</div></button>` +
+      `<div class="bdMeta"><input type="text" class="bdName" data-my="${i}" value="${esc(bd.name)}" aria-label="Name of border ${i+1}" title="Click to rename">` +
+      `<button type="button" class="bdDel" data-my="${i}" aria-label="Delete border ${esc(bd.name)}" title="Delete">✕</button></div></div>`).join('') + '</div>';
+  }
+  $('symMain').innerHTML = h;
+}
+
+function saveBorder(){
+  syncFromDom();
+  const s = getSel() || lastEdSel;
+  if(!s || s[0]===s[1]){ toast('Highlight the border in the message first'); return; }
+  const part = chars.slice(s[0], s[1]).map(c=>({t:c.t, ...pick(c)}));
+  const first = (plainText(part).split('\n').find(l=>l.trim()) || 'Border').trim();
+  S.borders.push({name: Array.from(first).slice(0, 24).join(''), chars: part});
+  saveSettingsSoon(); renderSymPanel();
+  const inp=[...document.querySelectorAll('.bdName')].pop(); if(inp){ inp.focus(); inp.select(); }
+  toast('Border saved. Type a name for it if you like.');
+}
+function validBorder(x){
+  return x && typeof x.name==='string' && Array.isArray(x.chars) && x.chars.length && x.chars.every(c=>c && typeof c.t==='string');
+}
+function exportBorders(){
+  const blob = new Blob([JSON.stringify({wrapRendererBorders:1, borders:S.borders}, null, 1)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wrap-renderer-borders.json';
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
+}
+function importBorders(file){
+  file.text().then(txt=>{
+    const list = (JSON.parse(txt).borders || []).filter(validBorder);
+    const key = b=>plainText(b.chars)+'|'+b.name;
+    const have = new Set(S.borders.map(key)); let n=0;
+    for(const b of list){ if(!have.has(key(b))){ S.borders.push({name:b.name, chars:b.chars.map(c=>({t:c.t, ...pick({...plainStyle(), ...c})}))}); n++; } }
+    saveSettingsSoon(); renderSymPanel(); toast(n ? `Imported ${n} border${n>1?'s':''}` : 'No new borders in that file');
+  }).catch(()=>toast('That file is not a borders export'));
+}
+
+function initSymbols(){
+  S.borders = (S.borders||[]).filter(validBorder);
+  const p=$('symPanel'), main=$('symMain');
+  $('tbSym').addEventListener('mousedown', e=>e.preventDefault());
+  $('tbSym').onclick = e=>symOpen(undefined, e.detail===0);
+  $('symClose').onclick = e=>symOpen(false, e.detail===0);
+  // Mouse clicks must not take focus from the editor, or the cursor position is lost.
+  p.addEventListener('mousedown', e=>{ if(e.target.closest('.symItem,.bdIns,.symCat,[role=tab],#bdSave,#symClose')) e.preventDefault(); });
+  p.addEventListener('keydown', e=>{
+    if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); symOpen(false, true); return; }
+    const tab=e.target.closest('[role=tab]');
+    if(tab && (e.key==='ArrowLeft' || e.key==='ArrowRight')){ symTab = symTab==='sym' ? 'bd' : 'sym'; renderSymPanel(); p.querySelector('[role=tab][aria-selected=true]').focus(); }
+    // One Tab stop each for the category list and the grid; arrow keys move inside them.
+    const cat=e.target.closest('.symCat');
+    if(cat && (e.key==='ArrowDown' || e.key==='ArrowUp')){
+      e.preventDefault(); const all=[...$('symCats').querySelectorAll('.symCat')];
+      all[(all.indexOf(cat) + (e.key==='ArrowDown'?1:-1) + all.length) % all.length].click();   // keyboard click refocuses it
+    }
+    const it=e.target.closest('.symItem');
+    if(it && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
+      e.preventDefault(); const all=[...main.querySelectorAll('.symItem')], i=all.indexOf(it); let n=it;
+      if(e.key==='ArrowLeft') n=all[Math.max(0,i-1)]; else if(e.key==='ArrowRight') n=all[Math.min(all.length-1,i+1)];
+      else if(e.key==='Home') n=all[0]; else if(e.key==='End') n=all[all.length-1];
+      else {   // nearest item in the row above/below (items differ in width, so rows are not a fixed size)
+        const r=it.getBoundingClientRect(), cx=r.left+r.width/2, down=e.key==='ArrowDown';
+        const rows=all.map(x=>[x, x.getBoundingClientRect()]).filter(([,q])=>down ? q.top>=r.bottom-1 : q.bottom<=r.top+1);
+        if(rows.length){ const y=down ? Math.min(...rows.map(([,q])=>q.top)) : Math.max(...rows.map(([,q])=>q.top));
+          n=rows.filter(([,q])=>q.top===y).sort((a,b)=>Math.abs(a[1].left+a[1].width/2-cx)-Math.abs(b[1].left+b[1].width/2-cx))[0][0]; }
+      }
+      all.forEach(x=>x.tabIndex=-1); n.tabIndex=0; n.focus(); n.scrollIntoView({block:'nearest'});
+    }
+  });
+  $('symHead').addEventListener('click', e=>{ const t=e.target.closest('[role=tab]'); if(t){ symTab=t.dataset.tab; renderSymPanel(); } });
+  $('symCats').addEventListener('click', e=>{
+    const c=e.target.closest('.symCat'); if(!c) return;
+    if(symTab==='sym') S.symCat=c.dataset.cat; else S.bdCat=c.dataset.cat;
+    saveSettingsSoon(); renderSymPanel(); main.scrollTop=0;
+    if(e.detail===0){ const n=$('symCats').querySelector('.symCat.on'); if(n) n.focus(); }
+  });
+  main.addEventListener('click', e=>{
+    const kb = e.detail===0, back = el=>{ if(kb && el && el.isConnected) el.focus(); };
+    const it=e.target.closest('.symItem');
+    if(it){ insertSymbol(symList[+it.dataset.i]); back(it); return; }
+    const ins=e.target.closest('.bdIns');
+    if(ins){
+      insertStyled(S.borders[+ins.dataset.my].chars);
+      back(ins); return;
+    }
+    const del=e.target.closest('.bdDel');
+    if(del){   // two-step delete: first click arms it for 3 seconds
+      if(!del.classList.contains('arm')){ del.classList.add('arm'); del.textContent='Delete?'; setTimeout(()=>{ if(del.isConnected){ del.classList.remove('arm'); del.textContent='✕'; } }, 3000); return; }
+      S.borders.splice(+del.dataset.my, 1); saveSettingsSoon(); renderSymPanel(); toast('Border deleted'); return;
+    }
+    if(e.target.id==='bdSave') saveBorder();
+    else if(e.target.id==='bdExport') exportBorders();
+    else if(e.target.id==='bdImport') $('bdFile').click();
+  });
+  main.addEventListener('change', e=>{
+    const n=e.target.closest('.bdName');
+    if(n){ S.borders[+n.dataset.my].name = n.value.trim() || 'Border'; saveSettingsSoon(); }
+  });
+  main.addEventListener('keydown', e=>{ if(e.key==='Enter' && e.target.closest('.bdName')) e.target.blur(); });
+  $('bdFile').addEventListener('change', e=>{ const f=e.target.files[0]; if(f) importBorders(f); e.target.value=''; });
+}
+
+/* ==========================================================================
    TOOLBAR
    ========================================================================== */
 function buildToolbar(){
@@ -774,7 +1160,7 @@ function buildToolbar(){
   $('tbColor').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) applyFormat('c', b.dataset.c); });
   $('tbFont').innerHTML = '<option value="" disabled hidden>Mixed fonts</option>' + UFONTS.map(f=>`<option value="${f.id}">${esc(toFont(f.name, f.id))}</option>`).join('');
   $('tbFont').addEventListener('change', e=>{ if(e.target.value) applyFont(e.target.value); });
-  $('tbB').onclick=()=>applyFormat('b'); $('tbI').onclick=()=>applyFormat('i'); $('tbX').onclick=()=>applyFormat('clear');
+  $('tbB').onclick=()=>applyFormat('b'); $('tbI').onclick=()=>applyFormat('i'); $('tbX').onclick=()=>applyFormat('clear'); $('tbCentre').onclick=e=>centreSelection(e.shiftKey);  /* centre button, see centreSelection() */
 }
 function updateToolbar(){
   const sel=getSel(); let st=null, mixed={};
@@ -1000,7 +1386,7 @@ function bindUi(){
   $('mobTheme').onclick=()=>{ S.mobileTheme = S.mobileTheme==='light'?'dark':'light'; applyPaneVars(); saveSettingsSoon(); };
   $('btnCal').onclick=()=>{ buildCalibration(); $('calDrawer').classList.add('open'); };
   $('btnInspect').onclick=()=>{ $('insDrawer').classList.add('open'); };
-  $('calReset').onclick=()=>{ const keep={learned:S.learned, draft:S.draft, panes:S.panes}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
+  $('calReset').onclick=()=>{ const keep={learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.drawer').classList.remove('open'));
   document.addEventListener('keydown', e=>{
     if(e.altKey && e.key==='1'){ e.preventDefault(); $('pgInf').click(); }
@@ -1039,6 +1425,7 @@ async function boot(){
   if(token && location.protocol.startsWith('http')){ host=makeHttpHost(token); history.replaceState(null,'',location.pathname+'?t='+token); }
   bindUi(); initHostButtons();
   await loadSettings();
+  initSymbols();
   if(host){
     try{ window.hostState(await host.get_state()); }catch(e){}
     setInterval(pollHost, 400);

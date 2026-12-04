@@ -71,8 +71,49 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | `App._watch` | `open_window` | shows the "still in tray" balloon when the window closes |
 | `App.quit` | tray Quit, Ctrl+Shift+F8 | closes the window, `Overlay.stop`, deletes `running.json` |
 
+## Centre button (added 2026-11-26)
+
+Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E as a block. Code block "CENTRE BUTTON" in `renderer.html`, just above `/* ---- editor events ---- */`.
+
+| Function / const | Called by | Depends on |
+|---|---|---|
+| `centreSelection(block)` | `#tbCentre` onclick (`buildToolbar`), editor keydown Ctrl+E | `getSel`, `syncFromDom`, `pushHistory`, `renderEditor`, `setSel`, `refresh`, `toast`, `centreOneLine`, `centrePad`, `centreMeasure`, `centreWidth` |
+| `centreOneLine(line,a,b)` | `centreSelection` (per-line mode) | Rules: strips `CENTRE_PAD_CHARS` around the selection; text on both sides → keeps the old padding total, split evenly; text before only → centred between it and the right edge; alone → centred in the line |
+| `centrePad(target,lineLv,st)` | `centreOneLine`, `centreSelection` (block) | `centreUnitWidths`; writes U+200E+space units at the line's size, fine-tuned with up to 3 units of each smaller size (never larger than the line) |
+| `centreMeasure(arr)` / `centreUnitWidths(st)` / `centreBox()` | the functions above | Off-screen div copying `#mobTxt`'s classes (`.ios`/`.android` symbol fonts) and `S.sizes.mobile`; `runsHTML`, `LEVELS` |
+| `centreWidth()` | `centreOneLine`, `centreSelection` | `mobileTextWidth()` |
+| `CENTRE_TARGET` = `'mobile'`, `CENTRE_PAD_CHARS` | the functions above | — |
+
+- **Mobile/PC compromise later:** replace `centreWidth()` and `centreMeasure()` (and the box in `centreBox()`) so they measure the panes you want and return a combined figure. The rest stays as is.
+- **New padding character:** add it to `CENTRE_PAD_CHARS` so old padding of that kind gets stripped. The unit it *writes* is the `'\u200e '` string in `centrePad` and `centreUnitWidths`.
+- The padding relies on `exportHTML()` writing a single space between two non-space characters as a plain space. If that run logic changes, check that the U+200E+space pattern still survives the Infloww paste.
+- `render.py` (format skill) loads this file. The new globals all start with `centre`; renaming them does not affect `render.py`.
+
+## Symbols panel (added 2026-12-04)
+
+Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`.
+
+| Function / const | Called by | Depends on |
+|---|---|---|
+| `SYM_CATS` | `symCats` | `[name, [symbols]]` scraped from aestheticsymbols.me on 2026-12-04 (17 categories, 795 symbols, site order; HTML whitespace collapsed to one space) |
+| `FORMAT_BORDERS` | `renderBorders`, panel click | The /format style library (`format_skill/style_library.md`). `wrap:[before, after]` goes around the selection; `text` is a plain block |
+| `initSymbols()` | `boot` | Wires all panel events (delegated on `#symPanel` / `#symMain`), drops invalid `S.borders` |
+| `symOpen(on, fromKeyboard)` | `#tbSym`, `#symClose`, Esc in the panel | `renderSymPanel` |
+| `renderSymPanel()` / `renderSymGrid(cat)` / `renderBorders(cat)` | open, tab/category change, save/delete/import | `symCats`, `runsHTML` (saved-border previews), `esc` |
+| `symTarget()` | every insert | `getSel` or `lastEdSel` (focus may be in the panel), `setSel` |
+| `insertSymbol(text)` | grid click | `modelInsertText` (caret style, no Unicode-font conversion); adds to `S.symRecent` |
+| `insertStyled(arr)` | saved-border click | `pushHistory`, `modelReplace` (keeps the saved sizes/colours) |
+| `insertWrap(before, after)` | /format wrap borders | `textToChars` in the caret style without bold/italic; a rule ending/starting with `
+` is given its own line |
+| `saveBorder()` / `exportBorders()` / `importBorders(file)` / `validBorder(x)` | My borders bar | `S.borders`, `saveSettingsSoon` |
+
+- **Stored in settings** (`S`, so the desktop host's settings file or localStorage): `symRecent` (24 max), `symCat`, `bdCat`, `borders: [{name, chars:[{t,s,c,b,i}]}]`. Calibration reset keeps `borders` and `symRecent`.
+- **Keyboard:** tabs use Left/Right; the category list and the grid are one Tab stop each (roving `tabindex`), Up/Down in categories, arrows/Home/End in the grid; Esc closes and returns focus. Mouse clicks inside the panel `preventDefault` on mousedown so the editor keeps its cursor.
+- **New symbol category:** add a `[name, [...]]` entry to `SYM_CATS`. **New /format border:** add to `FORMAT_BORDERS` (and to `style_library.md`).
+
 ## Hook points for add-ons
 
 - **New text format** (e.g. underline): add a key to `plainStyle/pick/same`, a class in `spanFor` + CSS, a toolbar button → `applyFormat`, parsing in `resolveStyle`, output in `exportHTML`.
 - **New device**: add to `DEVICES`.
+- **New toolbar action** (like Centre): a button in `#tb`, wire it in `buildToolbar()`, optional shortcut in the editor `keydown` handler; snapshot with `pushHistory()` before changing `chars`.
 - **New overlay preset**: add a flag to `Overlay`, a branch in `_paint`, a hotkey in `HOTKEYS` + `_proc`, a menu item in `_menu`, a key in `state()`, and a button + `hostState` handling in `renderer.html`.
