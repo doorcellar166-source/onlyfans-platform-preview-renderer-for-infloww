@@ -968,7 +968,7 @@ function applyFont(id){
 /* ==========================================================================
    SYMBOLS PANEL: toolbar "✦ Symbols" opens #symPanel, docked under the toolbar.
    Symbols tab = SYM_CATS (from aestheticsymbols.me, 2026-12-04; categories as on the site) + "Recently used".
-   Borders tab = the user's saved blocks (S.borders, styles kept).
+   Borders tab = the user's saved blocks (S.borders, styles kept) + DEFAULT_BORDERS (built-in frames and dividers).
    Everything inserts at the editor cursor through the model (modelInsertText / modelReplace), so undo works.
    ========================================================================== */
 const SYM_CATS = [
@@ -990,8 +990,25 @@ const SYM_CATS = [
   ["Brackets", ["『", "』", "「", "」", "【", "】", "〔", "〕", "︵", "︶", "︷", "︸", "︹", "︺", "︻", "︼", "︽", "︾", "︿", "﹀", "﹁", "﹂", "﹃", "﹄", "（", "）", "＜", "＞", "｛", "｝", "〖", "〗", "〘", "〙", "〚", "〛", "«", "»", "《", "》", "≫", "≪", "『••✎••』", "︻⋆︻⋆︻⋆︻⋆︻", "︼⋆︼⋆︼⋆︼⋆︼", "┍━━━━━»•» 🌺 «•«━┑", "┕━»•» 🌺 «•«━━━━━┙", "⌢⌢⌢⌢⌢⌢", "⌣⌣⌣⌣⌣⌣", "┈ ⋞ 〈 ⏣ 〉 ⋟ ┈", "⚛》》》◆《《《⚛", "- - ┈┈∘┈˃̶༒˂̶┈∘┈┈ - -", "》* 。 • ˚ ˚ ˛ * 。° 。 • ˚《", "≪ °❈° ≫", "»»-------¤-------««"]],
   ["Fancy text", ["𓆩ᥫ᭡𓆪", "𓆩ꨄ︎𓆪", "˗ˏˋ꒰ 🍒 ꒱", "ˏˋ°•*⁀➷", "༊*·˚", "⋆·˚ ༘ *", "・❥・", "ೃ⁀➷", "-‘๑’-", "✧.*", "ੈ✩‧₊˚", "˚ ༘♡ ⋆｡˚", "☄. *. ⋆", "╰┈➤", ": ̗̀➛", "*ೃ༄", ".ೃ࿐", "*ੈ✩‧₊˚", "˚₊· ͟͟͞͞➳❥", "┊͙ ˘͈ᵕ˘͈", "⍣ ೋ", "‗ ❍", "¡! ❞", "ׂׂૢ", "︶︶︶︶༉‧₊˚", "✧ ˚ · .", "┊ ┊", "﹉﹉﹉", "˚ ◌༘♡ ⋆｡˚ ꕥ", ". . . . ╰──╮", "╭──╯ . . . .", "♡.﹀﹀﹀﹀.♡", "﹌﹌", "﹋﹋", "╭┈◦•◦❥•◦", "︶︶︶︶", "-- -͙-", "⇢ ˗ˏˋ Bio", "❛ Name ༉‧₊˚", "·˚ ◌༘₊· ͟͞꒰➳ Hi", "↳ *Text* ༉‧₊˚✧", "'*•.¸♡ Name ♡¸.•*'", "- ̥۪͙۪˚┊❛ Fancy Text ❜┊˚ ̥۪͙۪◌", "- ', Text ꒱ ↷", "₊❏❜ ⋮Text ⌒", "\"=⌕ Text /", "↳ ❝ [Fancy text] ¡! ❞", "≡;- ꒰ °Name ꒱", "... [Name] ◌ೄ", "╭┈──── ◌ೄ◌ྀ ˊˎ", "╰┈➤ ❝ [Fancy text]", "·˚ ◌༘͙[Text] ! ˊ", "『 ↳✧･ﾟ t e x t ;", "↳ fancy ༉‧₊", "•·.·''·.·•Text•·.·''·.·", "↳˳;; ❝ fonts ᵕ̈೫˚∗", "-ˏˋ Text here ˊˎ", ". . . ⇢ ˗ˏˋ fancy ࿐ྂ", "❜ ─ text ─ ❛", "୨⎯ \"Text\" ⎯୧", "⎯⎯ ୨ Text ୧ ⎯⎯", "● copy●", "○ paste○"]]
 ];
+// Built-in default borders. wrap = [before, after], put around the selection; text = inserted as is.
+const DEFAULT_BORDERS = [
+  {name:'Box frame ❀', wrap:['╔⏤⏤⏤⏤⏤⏤╝❀╚⏤⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤⏤╗❀╔⏤⏤⏤⏤⏤⏤╝']},
+  {name:'Box frame ⛧', wrap:['╔⏤⏤⏤⏤⏤⏤╝⛧╚⏤⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤⏤╗⛧╔⏤⏤⏤⏤⏤⏤╝']},
+  {name:'Corner bracket frame', wrap:['┏━━━━━━━ ⋆⋅☾⋅⋆ ━━━━━━━┓\n', '\n┗━━━━━━━ ⋆⋅☾⋅⋆ ━━━━━━━┛']},
+  {name:'Wings', wrap:['꧁ ', ' ꧂']},
+  {name:'Corner quotes', wrap:['「 ', ' 」']},
+  {name:'Soft flank', wrap:['⊱ ', ' ⊰']},
+  {name:'Label marks', wrap:['╋━ ', ' ━╋']},
+  {name:'Dagger label', wrap:['⸸ ', ' ⸸']},
+  {name:'Arrow lead-in', wrap:['╰┈➤ ', '']},
+  {name:'REC + player bar', wrap:['🔴 REC\n', '\n▶ ━━━━━━━━━━━●───── 🔊']},
+  {name:'DM card', wrap:['┌ 💬 new message\n', '\n└ -my dms EVERY weekend']},
+  {name:'Ornament rule', text:'──── ⋆⋅💔⋅⋆ ────'},
+  {name:'Sparkle divider', text:'🥀𓂃˖˳·˖ ִֶָ ⋆ 🖤 ⋆ ִֶָ˖·˳˖𓂃 ִֶָ🥀'},
+  {name:'Choice list opener', text:'╭┈──────────'},
+];
 const SYM_RECENT_MAX = 24;
-const BD_CATS = ['My borders'];
+const BD_CATS = ['My borders', 'Defaults'];
 let symTab = 'sym';   // 'sym' | 'bd'
 let symList = [];     // symbols in the grid now (buttons carry an index into it)
 
@@ -1022,12 +1039,23 @@ function insertStyled(arr){
   const [a,b]=symTarget(); pushHistory();
   modelReplace(a, b, arr.map(c=>({t:c.t, ...pick(c)})));
 }
+// Put before/after around the selection (or open them around the cursor). Frames whose rule sits on
+// its own line get their own lines even when the cursor is mid-line.
+function insertWrap(before, after){
+  const [a,b]=symTarget(); pushHistory();
+  const st={...styleAt(a), b:false, i:false};
+  if(before.endsWith('\n') && a>0 && chars[a-1].t!=='\n') before='\n'+before;
+  if(after.startsWith('\n') && b<chars.length && chars[b].t!=='\n') after+='\n';
+  const pre=textToChars(before, st), post=textToChars(after, st);
+  chars.splice(b, 0, ...post); chars.splice(a, 0, ...pre);
+  renderEditor(); setSel(a+pre.length, b+pre.length); pending=null; refresh();
+}
 
 function renderSymPanel(){
   document.querySelectorAll('#symHead [role=tab]').forEach(t=>{
     const on=t.dataset.tab===symTab; t.setAttribute('aria-selected', String(on)); t.tabIndex=on?0:-1;
   });
-  const cats = symTab==='sym' ? symCats().map(c=>[c[0], c[1].length]) : BD_CATS.map(c=>[c, S.borders.length]);
+  const cats = symTab==='sym' ? symCats().map(c=>[c[0], c[1].length]) : BD_CATS.map(c=>[c, c===BD_CATS[0] ? S.borders.length : DEFAULT_BORDERS.length]);
   let cur = symTab==='sym' ? S.symCat : S.bdCat;
   if(!cats.some(c=>c[0]===cur)) cur=cats[0][0];
   $('symCats').innerHTML = cats.map(([c,n])=>`<button type="button" class="symCat${c===cur?' on':''}" data-cat="${esc(c)}" aria-pressed="${c===cur}" tabindex="${c===cur?0:-1}">${esc(c)}<span class="n">${n}</span></button>`).join('');
@@ -1051,6 +1079,13 @@ function renderBorders(cat){
       `<div class="bdCard"><button type="button" class="bdIns" data-my="${i}" title="Insert at the cursor"><div class="bdPrev">${runsHTML(bd.chars)}</div></button>` +
       `<div class="bdMeta"><input type="text" class="bdName" data-my="${i}" value="${esc(bd.name)}" aria-label="Name of border ${i+1}" title="Click to rename">` +
       `<button type="button" class="bdDel" data-my="${i}" aria-label="Delete border ${esc(bd.name)}" title="Delete">✕</button></div></div>`).join('') + '</div>';
+  } else {
+    h += `<p class="symNote">Built-in frames and dividers. Highlight text first and the frame goes around it.</p>`;
+    h += '<div class="bdList">' + DEFAULT_BORDERS.map((bd,i)=>{
+      const prev = bd.wrap ? esc(bd.wrap[0])+'<span class="ph">your text</span>'+esc(bd.wrap[1]) : esc(bd.text);
+      return `<div class="bdCard"><button type="button" class="bdIns" data-fmt="${i}" title="${bd.wrap?'Put around the selected text':'Insert at the cursor'}"><div class="bdPrev">${prev}</div></button>` +
+             `<div class="bdMeta"><span class="bdLabel">${esc(bd.name)}</span>${bd.wrap?'<span class="tag u">wraps text</span>':''}</div></div>`;
+    }).join('') + '</div>';
   }
   $('symMain').innerHTML = h;
 }
@@ -1129,7 +1164,8 @@ function initSymbols(){
     if(it){ insertSymbol(symList[+it.dataset.i]); back(it); return; }
     const ins=e.target.closest('.bdIns');
     if(ins){
-      insertStyled(S.borders[+ins.dataset.my].chars);
+      if(ins.dataset.my!=null) insertStyled(S.borders[+ins.dataset.my].chars);
+      else { const f=DEFAULT_BORDERS[+ins.dataset.fmt]; if(f.wrap) insertWrap(f.wrap[0], f.wrap[1]); else { symTarget(); modelInsertText(f.text); } }
       back(ins); return;
     }
     const del=e.target.closest('.bdDel');

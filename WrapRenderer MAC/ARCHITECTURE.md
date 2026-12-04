@@ -100,25 +100,24 @@ Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E
 
 ## Symbols panel (added 2026-12-04)
 
-This shared build has no /format borders: the Borders tab only holds the user's own saved blocks. (The PC build also lists the /format style library.)
-
-Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`.
+Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers).
 
 | Function / const | Called by | Depends on |
 |---|---|---|
 | `SYM_CATS` | `symCats` | `[name, [symbols]]` scraped from aestheticsymbols.me on 2026-12-04 (17 categories, 795 symbols, site order; HTML whitespace collapsed to one space) |
+| `DEFAULT_BORDERS` | `renderBorders`, panel click | Built-in borders listed under **Defaults**. `wrap:[before, after]` goes around the selection; `text` is a plain block |
 | `initSymbols()` | `boot` | Wires all panel events (delegated on `#symPanel` / `#symMain`), drops invalid `S.borders` |
 | `symOpen(on, fromKeyboard)` | `#tbSym`, `#symClose`, Esc in the panel | `renderSymPanel` |
 | `renderSymPanel()` / `renderSymGrid(cat)` / `renderBorders(cat)` | open, tab/category change, save/delete/import | `symCats`, `runsHTML` (saved-border previews), `esc` |
 | `symTarget()` | every insert | `getSel` or `lastEdSel` (focus may be in the panel), `setSel` |
 | `insertSymbol(text)` | grid click | `modelInsertText` (caret style, no Unicode-font conversion); adds to `S.symRecent` |
 | `insertStyled(arr)` | saved-border click | `pushHistory`, `modelReplace` (keeps the saved sizes/colours) |
-` is given its own line |
+| `insertWrap(before, after)` | Defaults wrap borders | `textToChars` in the caret style without bold/italic; a rule ending/starting with a line break is given its own line |
 | `saveBorder()` / `exportBorders()` / `importBorders(file)` / `validBorder(x)` | My borders bar | `S.borders`, `saveSettingsSoon` |
 
 - **Stored in settings** (`S`, so the desktop host's settings file or localStorage): `symRecent` (24 max), `symCat`, `bdCat`, `borders: [{name, chars:[{t,s,c,b,i}]}]`. Calibration reset keeps `borders` and `symRecent`.
 - **Keyboard:** tabs use Left/Right; the category list and the grid are one Tab stop each (roving `tabindex`), Up/Down in categories, arrows/Home/End in the grid; Esc closes and returns focus. Mouse clicks inside the panel `preventDefault` on mousedown so the editor keeps its cursor.
-- **New symbol category:** add a `[name, [...]]` entry to `SYM_CATS`.
+- **New symbol category:** add a `[name, [...]]` entry to `SYM_CATS`. **New default border:** add to `DEFAULT_BORDERS`.
 
 ## Hook points for add-ons
 
