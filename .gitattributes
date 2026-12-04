@@ -1,0 +1,5 @@
+# Mac/Unix scripts must keep LF or bash fails with "bad interpreter"
+*.command text eol=lf
+*.sh text eol=lf
+# Windows batch files need CRLF
+*.bat text eol=crlf
