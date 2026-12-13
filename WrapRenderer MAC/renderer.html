@@ -71,11 +71,22 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 @media (prefers-reduced-motion:reduce){button{transition:none}}
 
 /* ---------- layout ---------- */
-#top{min-height:50px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 18px;flex-wrap:wrap}
-#top h1{font-size:14px;margin:0 8px 0 0;font-weight:600;letter-spacing:-.01em}
-#hostNote{color:var(--mut);font-size:12.5px}
+#top{height:50px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 18px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:6px}
+.brand h1{font-size:14px;margin:0;font-weight:600;letter-spacing:-.01em;white-space:nowrap}
+.mark{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;background:linear-gradient(135deg,#FF6A5B,#FF9F6B);flex:none}
+.mark svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+/* status pill: #hostNote is its text. data-state: on (host connected) | file (browser mode) | warn (host lost, old copy, hotkey clash) */
+.status{display:inline-flex;align-items:center;gap:8px;color:var(--mut);font-size:12.5px;white-space:nowrap;min-width:0}
+.status .dot{background:var(--dim);box-shadow:0 0 0 3px var(--s2)}
+.status[data-state=on] .dot{background:var(--green);box-shadow:0 0 0 3px rgba(61,214,140,.15)}
+.status[data-state=warn] .dot,.status:has(#hostNote.err) .dot{background:var(--warn);box-shadow:0 0 0 3px rgba(245,185,66,.18)}
+#hostNote{overflow:hidden;text-overflow:ellipsis}
 #hostNote.err{color:var(--warnTx)}
-.gbtn .dot{display:inline-block}
+/* "Updated to vX — Restart" pill, filled in by showUpdate() */
+#updBtn{height:26px;padding:0 12px;margin-left:6px;border-radius:13px;background:var(--acc);color:var(--accTx);font-weight:600;font-size:12.5px;box-shadow:var(--priSh)}
+#updBtn:hover{background:var(--acc);opacity:.88}
+#updBtn[hidden]{display:none}
 #main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;padding:0 12px 12px;flex:1;min-height:0;overflow:hidden}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0;
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--cardSh)}
@@ -232,23 +243,12 @@ table.cal th{color:var(--mut);font-weight:500}
 <body>
 
 <div id="top">
-  <h1>Wrap Renderer</h1>
-  <span class="meta" style="color:var(--mut)">On-screen guides:</span>
-  <button class="gbtn" id="gInf" title="Ctrl+Shift+F9"><span class="dot" style="background:var(--red)"></span>Infloww <kbd>Ctrl+Shift+F9</kbd></button>
-  <button class="gbtn" id="gPC" title="Ctrl+Shift+F12"><span class="dot" style="background:var(--green)"></span>PC <kbd>Ctrl+Shift+F12</kbd></button>
-  <button class="gbtn" id="gMob" title="Ctrl+Shift+F7"><span class="dot" style="background:var(--cyan)"></span>Mobile <kbd>Ctrl+Shift+F7</kbd></button>
-  <span id="hostNote"></span>
+  <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h13a3 3 0 0 1 0 6H9"/><path d="m12 10-3 3 3 3"/><path d="M4 17h3"/></svg></span><h1>Wrap Renderer</h1></div>
+  <span class="status" id="status" data-state="file"><span class="dot"></span><span id="hostNote"></span></span>
+  <button id="updBtn" hidden></button>
   <span class="sp"></span>
-  <div style="display:flex;align-items:center;gap:8px">
-    <span class="meta" style="color:var(--mut)">Previews:</span>
-    <div class="grp" id="pvToggles">
-      <button id="pvInf" title="Show or hide the Infloww preview">Infloww</button>
-      <button id="pvPC" title="Show or hide the PC preview">PC</button>
-      <button id="pvMob" title="Show or hide the Mobile preview">Mobile</button>
-    </div>
-  </div>
-  <button id="btnCal">Calibration</button>
-  <button id="btnTheme" title="Theme" aria-label="Theme">&#9680;</button>
+  <button class="ic" id="btnCal" title="Calibration" aria-label="Calibration"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg></button>
+  <button class="ic" id="btnTheme" title="App theme" aria-label="App theme"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
 </div>
 
 <div id="main">
@@ -374,11 +374,11 @@ const OVERLAY_LEFT_REF = 615, OVERLAY_WRAP_DEFAULT_REF = 957;
 // PC (OnlyFans web chat) guide defaults, measured from a 1920-wide screenshot; mirror GUIDE_PC_* in wr_common.py
 const PC_LEFT_REF_DEFAULT = 1061, PC_WIDTH_DEFAULT = 390;
 
-// Preview panes in display order. doRefresh() and the Previews toggles both read this.
+// Preview panes in display order. doRefresh(), applyPaneVars() and the card-header buttons all read this.
 const PANES = [
-  {key:'infloww', card:'infCard', btn:'pvInf', txt:'infTxt', width:()=>S.inflowwWidth},
-  {key:'pc',      card:'pcCard',  btn:'pvPC',  txt:'pcTxt',  width:()=>S.pcWidth},
-  {key:'mobile',  card:'mobCard', btn:'pvMob', txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
+  {key:'infloww', card:'infCard', txt:'infTxt', width:()=>S.inflowwWidth},
+  {key:'pc',      card:'pcCard',  txt:'pcTxt',  width:()=>S.pcWidth},
+  {key:'mobile',  card:'mobCard', txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
 ];
 
 const DEFAULTS = {
@@ -1262,7 +1262,7 @@ function applyPaneVars(){
   $('mobTxt').classList.toggle('ios', S.device.startsWith('ip')); $('mobTxt').classList.toggle('android', S.device==='android'); $('mobOS').textContent = S.device==='android'?'Android':'iPhone'; $('phone').className=S.mobileTheme; $('mobTheme').textContent = S.mobileTheme==='light'?'Light':'Dark';
   $('infBox').classList.toggle('noguides', !S.previewGuides.infloww); $('pgInf').classList.toggle('on', S.previewGuides.infloww);
   $('mobBox').classList.toggle('noguides', !S.previewGuides.mobile);  $('pgMob').classList.toggle('on', S.previewGuides.mobile);
-  for(const p of PANES){ $(p.card).hidden=!S.panes[p.key]; $(p.btn).classList.toggle('on', S.panes[p.key]); }
+  for(const p of PANES) $(p.card).hidden=!S.panes[p.key];
   const dev=DEVICES.find(x=>x.id===S.device)||DEVICES[0];
   $('mobTitle').textContent = dev.id==='custom' ? `Phone ${dw}` : dev.name.split(' — ')[0];
   pushRatioToHost(); pushPcToHost();
@@ -1372,12 +1372,16 @@ function pushPcToHost(){ if(host) host.set_pc(S.pcLeft, S.pcWidth).catch(()=>{})
 function syncInflowwFromHost(){
   if(host && hostState && S.linkOverlay) S.inflowwWidth = hostState.wrapRef - hostState.leftRef;
 }
+// Top-bar status pill. state: 'on' (green dot) | 'file' (grey) | 'warn' (amber). #hostNote is the pill's text; the full sentence goes in the tooltip.
+function setStatus(state, text, tip){
+  const s=$('status'), n=$('hostNote');
+  s.dataset.state=state; s.title=tip||''; n.textContent=text; n.className = state==='warn' ? 'err' : '';
+}
 window.hostState = function(st){   // called by Python on hotkey/tray changes
   hostState = st;
-  $('gInf').classList.toggle('on', !!st.infloww); $('gPC').classList.toggle('on', !!st.pc); $('gMob').classList.toggle('on', !!st.mobile);
   const msgs=[]; if(!('pc' in st)) msgs.push('An older copy of the app is still running, so PC guides will not work. Quit it from the tray / menu bar, then reopen.');
   if(st.hotkeyErrors && st.hotkeyErrors.length) msgs.push('Hotkeys in use elsewhere: '+st.hotkeyErrors.join(', ')+' (close wrap_overlay.exe?)');
-  $('hostNote').textContent = msgs.join(' '); $('hostNote').className = msgs.length?'err':'';
+  if(msgs.length) setStatus('warn', 'Needs attention', msgs.join(' ')); else setStatus('on', 'Overlay on', 'Desktop app connected: on-screen guides, tray and hotkeys are available.');
   const before=S.inflowwWidth; syncInflowwFromHost();
   if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if($('calDrawer').classList.contains('open')) buildCalibration(); }
 };
@@ -1398,11 +1402,8 @@ async function loadSettings(){
   if(Array.isArray(S.draft) && S.draft.length){ chars=S.draft.filter(c=>c && typeof c.t==='string').map(c=>({t:c.t,...pick(c)})); }
 }
 function initHostButtons(){
-  const noHost = ()=>toast('On-screen guides need the desktop app — double-click Start Wrap Renderer');
-  $('gInf').onclick=()=> host ? host.toggle('infloww').then(window.hostState) : noHost();
-  $('gPC').onclick=()=> host ? host.toggle('pc').then(window.hostState) : noHost();
-  $('gMob').onclick=()=> host ? host.toggle('mobile').then(window.hostState) : noHost();
-  if(!host){ $('hostNote').textContent='File mode — on-screen guides, tray and hotkeys need Start Wrap Renderer.'; }
+  if(host) setStatus('on', 'Overlay on', 'Desktop app connected: on-screen guides, tray and hotkeys are available.');
+  else setStatus('file', 'File mode', 'File mode — on-screen guides, tray and hotkeys need Start Wrap Renderer.');
 }
 
 /* ==========================================================================
@@ -1417,7 +1418,6 @@ function bindUi(){
   $('pgInf').onclick=()=>{ S.previewGuides.infloww=!S.previewGuides.infloww; applyPaneVars(); saveSettingsSoon(); };
   $('pgPC').onclick=()=>{ S.previewGuides.pc=!S.previewGuides.pc; applyPaneVars(); saveSettingsSoon(); };
   $('pgMob').onclick=()=>{ S.previewGuides.mobile=!S.previewGuides.mobile; applyPaneVars(); saveSettingsSoon(); };
-  for(const p of PANES) $(p.btn).onclick=()=>{ S.panes[p.key]=!S.panes[p.key]; applyPaneVars(); refresh(); };
   $('mobOS').onclick=()=>{ if(S.device==='android') S.device=S.lastIphone||'ip16pro'; else { S.lastIphone=S.device; S.device='android'; } applyPaneVars(); refresh(); saveSettingsSoon(); if($('calDrawer').classList.contains('open')) buildCalibration(); };
   $('mobTheme').onclick=()=>{ S.mobileTheme = S.mobileTheme==='light'?'dark':'light'; applyPaneVars(); saveSettingsSoon(); };
   $('btnTheme').onclick=()=>{ const i=UI_THEMES.findIndex(x=>x[0]===S.uiTheme); S.uiTheme=UI_THEMES[(i+1)%UI_THEMES.length][0]; applyUiTheme(); saveSettingsSoon(); };
@@ -1450,9 +1450,9 @@ function makeHttpHost(token){
 let _lastStateJson='', _hostDown=false;
 function pollHost(){            // picks up hotkey/tray changes (Ctrl+Shift+F9/F7/F10/F11)
   host.get_state().then(st=>{
-    if(_hostDown){ _hostDown=false; $('hostNote').textContent=''; $('hostNote').className=''; }
+    if(_hostDown){ _hostDown=false; _lastStateJson=''; }   // back again: hostState() below resets the status pill
     const j=JSON.stringify(st); if(j!==_lastStateJson){ _lastStateJson=j; window.hostState(st); }
-  }).catch(()=>{ _hostDown=true; $('hostNote').textContent='Desktop app not running — on-screen guides unavailable (use Start Wrap Renderer).'; $('hostNote').className='err'; });
+  }).catch(()=>{ _hostDown=true; setStatus('warn', 'Desktop app not running', 'Desktop app not running — on-screen guides unavailable (use Start Wrap Renderer).'); });
 }
 let _booted=false;
 async function boot(){
