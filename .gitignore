@@ -1,6 +1,2 @@
 __pycache__/
 *.pyc
-
-# Local working folders (not part of the app)
-Claude outputs/
-format_skill/
