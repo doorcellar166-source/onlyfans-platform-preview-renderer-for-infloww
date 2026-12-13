@@ -15,6 +15,7 @@ APP_NAME = "Wrap Renderer"        # also the page <title>; overlay_win.focus_win
 
 # Geometry decoded from wrap_overlay.exe (1920x1080 reference coordinates, scaled to the screen)
 REF_W, REF_H = 1920, 1080
+# Defaults only: "Set position on screen" (calibration) replaces the box with load_box()/save_box().
 GUIDE_LEFT_REF = 615              # left text edge
 GUIDE_WRAP_DEFAULT_REF = 957      # default wrap line -> 342 px column
 GUIDE_TOP_REF = 720
@@ -111,5 +112,41 @@ def clear_wrap():
         return
     try:
         os.remove(os.path.join(data_dir(), "wrap.json"))
+    except OSError:
+        pass
+
+
+# ----------------------------------------------------------------------------
+# Guide box: left text edge, top and bottom of Infloww's message box (1920-ref px), set by calibration.
+# overlay.json in data_dir(). The wrap line stays in load_wrap_ref() above (shared with wrap_overlay.exe).
+# ----------------------------------------------------------------------------
+BOX_DEFAULT = {"left": GUIDE_LEFT_REF, "top": GUIDE_TOP_REF, "bottom": GUIDE_BOTTOM_REF}
+
+
+def _box_path():
+    return os.path.join(data_dir(), "overlay.json")
+
+
+def load_box():
+    box = dict(BOX_DEFAULT)
+    try:
+        with open(_box_path(), encoding="utf-8") as f:
+            saved = json.load(f)
+        for k in box:
+            if k in saved:
+                box[k] = float(saved[k])
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return box
+
+
+def save_box(box):
+    with open(_box_path(), "w", encoding="utf-8") as f:
+        json.dump({k: round(float(box[k]), 2) for k in BOX_DEFAULT}, f)
+
+
+def clear_box():
+    try:
+        os.remove(_box_path())
     except OSError:
         pass

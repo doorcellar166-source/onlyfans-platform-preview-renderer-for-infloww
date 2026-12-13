@@ -34,16 +34,21 @@ class NullOverlay:
         self.on_open, self.on_quit = on_open, on_quit
         self.ready = threading.Event()
         self.show = {"infloww": False, "mobile": False, "pc": False}
-        self.ratio, self.wrap_ref = 257.4 / 342, 957.0
+        self.ratio = 257.4 / 342
         self.pc = (1061.0, 390.0)
+        self.box = {"left": 615, "top": 720, "bottom": 950, "wrap": 957}
 
     def start(self): self.ready.set()
-    def state(self): return {**self.show, "wrapRef": self.wrap_ref, "leftRef": 615, "screen": [1920, 1080], "hotkeyErrors": [], "available": False}
+    def state(self): return {**self.show, "wrapRef": self.box["wrap"], "leftRef": self.box["left"], "box": dict(self.box),
+                             "dpiScale": 1.0, "calibrating": False, "screen": [1920, 1080], "hotkeyErrors": [],
+                             "available": False}
     def toggle(self, name): self.show[name] = not self.show.get(name, False)
     def set_ratio(self, r): self.ratio = r
     def set_pc(self, left, width): self.pc = (left, width)
-    def nudge(self, d): self.wrap_ref += d
-    def reset_wrap(self): self.wrap_ref = 957.0
+    def nudge(self, d): self.box["wrap"] += d
+    def set_box(self, **px): self.box.update({k: v for k, v in px.items() if v is not None}); return True
+    def calibrate(self, proc=None): pass
+    def reset_wrap(self): self.box = {"left": 615, "top": 720, "bottom": 950, "wrap": 957}
     def balloon(self, title, text): pass
     def stop(self): pass
     def run_main_loop(self, done): done.wait()
@@ -57,7 +62,8 @@ class NullOverlay:
 # ----------------------------------------------------------------------------
 STATIC = {"/": ("renderer.html", "text/html; charset=utf-8"),
           "/renderer.html": ("renderer.html", "text/html; charset=utf-8"),
-          "/roboto.css": ("roboto.css", "text/css; charset=utf-8")}
+          "/roboto.css": ("roboto.css", "text/css; charset=utf-8"),
+          "/favicon.png": (os.path.join("icons", "favicon-64.png"), "image/png")}
 PREFERRED_PORT = 47811
 
 
@@ -129,6 +135,13 @@ def make_handler(app):
                 return self._send(200, {"ok": True})
             if path == "/api/pc":
                 ov.set_pc(float(body.get("left") or 0), float(body.get("width") or 0))
+                return self._send(200, {"ok": True})
+            if path == "/api/box":  # calibration number fields; screen px, any subset of left/top/bottom/wrap
+                px = {k: float(body[k]) for k in ("left", "top", "bottom", "wrap") if body.get(k) is not None}
+                ok = ov.set_box(**px)
+                return self._send(200, {**ov.state(), "ok": ok})
+            if path == "/api/calibrate":  # "Set position on screen": the next two clicks set the box
+                ov.calibrate(app.browser)
                 return self._send(200, {"ok": True})
             if path == "/api/nudge":
                 ov.nudge(int(body.get("d") or 0))

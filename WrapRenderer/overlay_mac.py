@@ -2,7 +2,7 @@
 macOS overlay backend: click-through guide window, menu-bar item, global hotkeys.
 
   * Guides: borderless transparent NSWindow above everything, ignores the mouse, on every Space.
-  * Menu bar: "⫼" item (the tray equivalent) with Open / guides / reset / Quit.
+  * Menu bar: the Wrap Renderer glyph (the tray equivalent) with Open / guides / set position / reset / Quit.
   * Hotkeys: Carbon RegisterEventHotKey (no Accessibility permission needed).
     Same keys as Windows: Ctrl+Shift+F6…F11 (on laptops add fn).
 
@@ -10,7 +10,8 @@ Needs PyObjC (pyobjc-framework-Cocoa), which "Start Wrap Renderer.command" insta
 
 Interface (same as overlay_win.Overlay; used by wrap_renderer.App):
   Overlay(on_open, on_quit) .start() .ready .state() .toggle(name) .set_ratio(r) .nudge(d)
-  .reset_wrap() .balloon(title, text) .stop() .run_main_loop(done) .focus_window(proc) .close_window(proc)
+  .set_box(**px) .calibrate(proc) .reset_wrap() .balloon(title, text) .stop() .run_main_loop(done)
+  .focus_window(proc) .close_window(proc)
 Module functions: set_dpi_aware(), acquire_single_instance(), notify(msg)
 """
 import ctypes
@@ -21,16 +22,17 @@ import sys
 import threading
 
 import objc  # noqa: F401  (loads the bridge)
-from AppKit import (NSApplication, NSBackingStoreBuffered, NSBezierPath, NSColor, NSMenu, NSMenuItem,
+from AppKit import (NSApplication, NSBackingStoreBuffered, NSBezierPath, NSColor, NSCursor, NSFont,
+                    NSFontAttributeName, NSForegroundColorAttributeName, NSImage, NSMenu, NSMenuItem,
                     NSRunningApplication, NSScreen, NSStatusBar, NSVariableStatusItemLength, NSView, NSWindow,
                     NSRectFillUsingOperation)
-from Foundation import NSMakeRect, NSObject
+from Foundation import NSMakeRect, NSObject, NSString
 from PyObjCTools import AppHelper
 
-from wr_common import (APP_NAME, CYAN_RGB, DASH_LEN, DASH_STEP, DEFAULT_MOBILE_RATIO, GREEN_RGB, GUIDE_BOTTOM_REF,
-                       GUIDE_LEFT_REF, GUIDE_PC_BOTTOM_REF, GUIDE_PC_LEFT_REF, GUIDE_PC_TOP_REF,
-                       GUIDE_PC_WIDTH_DEFAULT, GUIDE_TOP_REF, GUIDE_WRAP_DEFAULT_REF, HOTKEYS, OVERLAY_ALPHA,
-                       RED_RGB, REF_H, REF_W, clear_wrap, data_dir, load_wrap_ref, save_wrap_ref)
+from wr_common import (APP_NAME, BOX_DEFAULT, CYAN_RGB, DASH_LEN, DASH_STEP, DEFAULT_MOBILE_RATIO, GREEN_RGB,
+                       GUIDE_PC_LEFT_REF, GUIDE_PC_WIDTH_DEFAULT, GUIDE_WRAP_DEFAULT_REF, HOTKEYS, OVERLAY_ALPHA,
+                       RED_RGB, REF_H, REF_W, clear_box, clear_wrap, data_dir, load_box, load_wrap_ref,
+                       resource_path, save_box, save_wrap_ref)
 
 _OVERLAY = None  # the single Overlay instance; read by GuideView / MenuTarget / hotkey callback
 
@@ -111,6 +113,49 @@ class GuideView(NSView):
             _OVERLAY._draw()
 
 
+class CaptureWindow(NSWindow):
+    def canBecomeKeyWindow(self):  # borderless windows can't by default; Esc needs key events
+        return True
+
+
+class CaptureView(NSView):
+    """Calibration: takes the two clicks and draws the crosshair, box and instructions (Overlay._draw_calibration)."""
+    def isFlipped(self):
+        return True
+
+    def acceptsFirstResponder(self):
+        return True
+
+    def acceptsFirstMouse_(self, event):
+        return True
+
+    def resetCursorRects(self):
+        self.addCursorRect_cursor_(self.bounds(), NSCursor.crosshairCursor())
+
+    def drawRect_(self, rect):
+        NSColor.colorWithCalibratedWhite_alpha_(0, 0.01).set()  # nearly invisible, but not 0: clear pixels pass clicks through
+        NSRectFillUsingOperation(rect, NS_COMPOSITE_COPY)
+        if _OVERLAY:
+            _OVERLAY._draw_calibration()
+
+    def _point(self, event):
+        p = self.convertPoint_fromView_(event.locationInWindow(), None)
+        return (p.x, p.y)
+
+    def mouseMoved_(self, event):
+        _OVERLAY._cal_move(self._point(event))
+
+    def mouseDown_(self, event):
+        _OVERLAY._cal_click(self._point(event))
+
+    def rightMouseDown_(self, event):
+        _OVERLAY._cal_end()
+
+    def keyDown_(self, event):
+        if event.keyCode() == 53:  # Esc
+            _OVERLAY._cal_end()
+
+
 class MenuTarget(NSObject):
     def openRenderer_(self, sender):
         _OVERLAY._async(_OVERLAY.on_open)
@@ -126,6 +171,9 @@ class MenuTarget(NSObject):
 
     def resetWrap_(self, sender):
         _OVERLAY.reset_wrap()
+
+    def calibrate_(self, sender):
+        _OVERLAY.calibrate()
 
     def quitApp_(self, sender):
         _OVERLAY._async(_OVERLAY.on_quit)
@@ -155,7 +203,11 @@ class Overlay:
         self.pc_width_ref = float(GUIDE_PC_WIDTH_DEFAULT)
         self.hotkey_errors = []
         self.sw, self.sh = float(REF_W), float(REF_H)
-        self.wrap_px = float(GUIDE_WRAP_DEFAULT_REF)
+        self.dpi_scale = 1.0                             # macOS works in points, which are CSS px
+        self.wrap_px = float(GUIDE_WRAP_DEFAULT_REF)     # points, like the box below
+        self.left_px, self.top_px, self.bottom_px = (float(BOX_DEFAULT[k]) for k in ("left", "top", "bottom"))
+        self.cal = None        # calibration in progress: {"p1": first click or None, "mouse": (x, y)}
+        self._proc = None      # renderer browser process, hidden while calibrating
         self._hotkey_refs = []
 
     # ---- geometry (points) ----------------------------------------------------
@@ -169,11 +221,24 @@ class Overlay:
         return round(self.wrap_px * REF_W / self.sw, 2)
 
     def state(self):
+        """box = the calibrated guide box in points (= CSS px, so dpiScale is 1)."""
         with self.lock:
             return {"infloww": self.show_infloww, "mobile": self.show_mobile, "pc": self.show_pc,
-                    "wrapRef": self.wrap_ref(), "leftRef": GUIDE_LEFT_REF,
+                    "wrapRef": self.wrap_ref(), "leftRef": round(self.left_px * REF_W / self.sw, 2),
+                    "box": {"left": self.left_px, "top": self.top_px, "bottom": self.bottom_px, "wrap": self.wrap_px},
+                    "dpiScale": self.dpi_scale, "calibrating": self.cal is not None,
                     "screen": [self.sw, self.sh], "hotkeyErrors": list(self.hotkey_errors),
                     "available": True}
+
+    def _load_geometry(self):
+        box, ref = load_box(), load_wrap_ref()
+        self.left_px, self.top_px, self.bottom_px = self._x(box["left"]), self._y(box["top"]), self._y(box["bottom"])
+        self.wrap_px = self._x(ref if ref is not None else GUIDE_WRAP_DEFAULT_REF)
+
+    def _save_geometry(self):  # caller holds self.lock
+        save_box({"left": self.left_px * REF_W / self.sw, "top": self.top_px * REF_H / self.sh,
+                  "bottom": self.bottom_px * REF_H / self.sh})
+        save_wrap_ref(self.wrap_px * REF_W / self.sw)
 
     # ---- setup: must run on the main thread before run_main_loop -----------------
     def start(self):
@@ -184,8 +249,7 @@ class Overlay:
 
         frame = NSScreen.mainScreen().frame()
         self.sw, self.sh = float(frame.size.width), float(frame.size.height)
-        ref = load_wrap_ref()
-        self.wrap_px = self._x(ref if ref is not None else GUIDE_WRAP_DEFAULT_REF)
+        self._load_geometry()
         self.red, self.cyan, self.green = _nscolor(RED_RGB), _nscolor(CYAN_RGB), _nscolor(GREEN_RGB)
 
         win = NSWindow.alloc().initWithContentRect_styleMask_backing_defer_(frame, 0, NSBackingStoreBuffered, False)
@@ -202,6 +266,20 @@ class Overlay:
         win.orderOut_(None)
         self.win, self.view = win, view
 
+        cap = CaptureWindow.alloc().initWithContentRect_styleMask_backing_defer_(frame, 0, NSBackingStoreBuffered, False)
+        cap.setOpaque_(False)
+        cap.setBackgroundColor_(NSColor.clearColor())
+        cap.setHasShadow_(False)
+        cap.setLevel_(NS_STATUS_WINDOW_LEVEL + 1)
+        cap.setCollectionBehavior_(COLLECTION)
+        cap.setReleasedWhenClosed_(False)
+        cap.setAcceptsMouseMovedEvents_(True)
+        cap_view = CaptureView.alloc().initWithFrame_(NSMakeRect(0, 0, self.sw, self.sh))
+        cap.setContentView_(cap_view)
+        cap.setFrame_display_(frame, False)
+        cap.orderOut_(None)
+        self.cap, self.cap_view = cap, cap_view
+
         self._build_menu()
         self._register_hotkeys()
         self.ready.set()
@@ -209,7 +287,16 @@ class Overlay:
     def _build_menu(self):
         self.target = MenuTarget.alloc().init()
         self.item = NSStatusBar.systemStatusBar().statusItemWithLength_(NSVariableStatusItemLength)
-        self.item.button().setTitle_("⫼")
+        img = NSImage.alloc().initWithContentsOfFile_(resource_path(os.path.join("icons", "menubar-template.png")))
+        if img:
+            hi = NSImage.alloc().initWithContentsOfFile_(resource_path(os.path.join("icons", "menubar-template@2x.png")))
+            for rep_ in (hi.representations() if hi else []):
+                img.addRepresentation_(rep_)  # sharp on Retina
+            img.setSize_((18, 18))
+            img.setTemplate_(True)  # macOS tints it for light/dark menu bars
+            self.item.button().setImage_(img)
+        else:
+            self.item.button().setTitle_("⫼")
         self.item.button().setToolTip_(f"{APP_NAME} (Ctrl+Shift+F9 Infloww, F12 PC, F7 Mobile, F8 quit)")
         menu = NSMenu.alloc().init()
         menu.setAutoenablesItems_(False)
@@ -226,7 +313,8 @@ class Overlay:
         self.mi_inf = add("Infloww guides  (⌃⇧F9)", "toggleInfloww:")
         self.mi_pc = add("PC guides  (⌃⇧F12)", "togglePC:")
         self.mi_mob = add("Mobile guides  (⌃⇧F7)", "toggleMobile:")
-        add("Reset wrap line to default", "resetWrap:")
+        add("Set overlay position…", "calibrate:")
+        add("Reset overlay position", "resetWrap:")
         menu.addItem_(NSMenuItem.separatorItem())
         add("Quit  (⌃⇧F8)", "quitApp:")
         self.item.setMenu_(menu)
@@ -265,7 +353,7 @@ class Overlay:
             self._async(self.on_open)
 
     def _refresh(self):
-        if self.show_infloww or self.show_mobile or self.show_pc:
+        if (self.show_infloww or self.show_mobile or self.show_pc) and self.cal is None:
             self.win.orderFrontRegardless()
         else:
             self.win.orderOut_(None)
@@ -274,8 +362,8 @@ class Overlay:
     def _draw(self):
         with self.lock:
             inf, mob, wrap, ratio = self.show_infloww, self.show_mobile, self.wrap_px, self.mobile_ratio
-            pc, pcl, pcw = self.show_pc, self.pc_left_ref, self.pc_width_ref
-        left, top, bottom = self._x(GUIDE_LEFT_REF), self._y(GUIDE_TOP_REF), self._y(GUIDE_BOTTOM_REF)
+            pc, pcw = self.show_pc, self.pc_width_ref
+            left, top, bottom = self.left_px, self.top_px, self.bottom_px
 
         def bar(x, y0, y1, color):
             color.set()
@@ -298,7 +386,7 @@ class Overlay:
             bar(mwrap, top, bottom, self.cyan)
             dashed((left + mwrap) / 2, self.cyan)
         if pc:  # starts at the Infloww text edge, PC text width
-            pl, pr = left, self._x(GUIDE_LEFT_REF + pcw)  # same left edge as the Infloww text; width is absolute
+            pl, pr = left, left + pcw  # same left edge as the Infloww text; width is absolute (points = CSS px)
             pt, pb = top, bottom  # same vertical span as the Infloww guides
             bar(pl, pt, pb, self.green)
             bar(pr, pt, pb, self.green)
@@ -307,7 +395,105 @@ class Overlay:
                 bar((pl + pr) / 2, y, min(y + DASH_LEN, pb), self.green)
                 y += DASH_STEP
 
+    # ---- calibration ("Set position on screen", main thread) ---------------------------
+    # Click 1 = top-left of Infloww's message text, click 2 = where it wraps, at the bottom of the box.
+    # Esc or right-click cancels. The renderer's browser is hidden meanwhile so Infloww is visible.
+    def _cal_start(self):
+        if self.cal is not None:
+            return
+        self.cal = {"p1": None, "mouse": (-100, -100)}
+        ra = self._renderer_app()
+        if ra:
+            ra.hide()
+        self.win.orderOut_(None)
+        NSApplication.sharedApplication().activateIgnoringOtherApps_(True)
+        self.cap.makeKeyAndOrderFront_(None)
+        self.cap.makeFirstResponder_(self.cap_view)
+        self.cap.invalidateCursorRectsForView_(self.cap_view)
+        self.cap_view.setNeedsDisplay_(True)
+        self._async(lambda: self.on_change(self.state()))
+
+    def _cal_end(self, box=None):
+        self.cal = None
+        self.cap.orderOut_(None)
+        if box:
+            with self.lock:
+                self.left_px, self.top_px, self.wrap_px, self.bottom_px = box
+                self.show_infloww = True  # show the result straight away
+                self._save_geometry()
+        ra = self._renderer_app()
+        if ra:
+            ra.unhide()
+            ra.activateWithOptions_(NS_ACTIVATE_IGNORING_OTHER_APPS)
+        self._refresh()
+        self._async(lambda: self.on_change(self.state()))
+
+    def _cal_move(self, pt):
+        if self.cal is not None:
+            self.cal["mouse"] = pt
+            self.cap_view.setNeedsDisplay_(True)
+
+    def _cal_click(self, pt):
+        if self.cal is None:
+            return
+        self.cal["mouse"] = pt
+        p1 = self.cal["p1"]
+        if p1 is None:
+            self.cal["p1"] = pt
+        elif abs(pt[0] - p1[0]) >= 40 and abs(pt[1] - p1[1]) >= 10:  # too small: probably a slip, keep waiting
+            self._cal_end((round(min(pt[0], p1[0])), round(min(pt[1], p1[1])),
+                           round(max(pt[0], p1[0])), round(max(pt[1], p1[1]))))
+            return
+        self.cap_view.setNeedsDisplay_(True)
+
+    def _draw_calibration(self):
+        if self.cal is None:
+            return
+        red = NSColor.colorWithCalibratedRed_green_blue_alpha_(RED_RGB[0] / 255, RED_RGB[1] / 255, RED_RGB[2] / 255, 1)
+        red.set()
+        mx, my = self.cal["mouse"]
+        p1 = self.cal["p1"]
+        NSBezierPath.fillRect_(NSMakeRect(round(mx), 0, 1, self.sh))     # crosshair
+        NSBezierPath.fillRect_(NSMakeRect(0, round(my), self.sw, 1))
+        if p1:
+            x0, x1, y0, y1 = min(mx, p1[0]), max(mx, p1[0]), min(my, p1[1]), max(my, p1[1])
+            NSBezierPath.strokeRect_(NSMakeRect(round(x0) + 0.5, round(y0) + 0.5, round(x1 - x0), round(y1 - y0)))
+            text = f"Now click where the text wraps, at the bottom of the box  ·  {round(x1 - x0)} px wide  ·  Esc to cancel"
+        else:
+            text = "Click the top-left corner of Infloww's message text  ·  Esc to cancel"
+        attrs = {NSFontAttributeName: NSFont.systemFontOfSize_weight_(14, 0.3),
+                 NSForegroundColorAttributeName: NSColor.whiteColor()}
+        ns = NSString.stringWithString_(text)
+        size = ns.sizeWithAttributes_(attrs)
+        banner = NSMakeRect((self.sw - size.width - 48) / 2, 28, size.width + 48, 40)
+        NSColor.colorWithCalibratedRed_green_blue_alpha_(0x1C / 255, 0x1C / 255, 0x1F / 255, 1).set()
+        NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(banner, 8, 8).fill()
+        ns.drawAtPoint_withAttributes_(((self.sw - size.width) / 2, 28 + (40 - size.height) / 2), attrs)
+
+    def _renderer_app(self):
+        proc = self._proc
+        if proc is None or proc.poll() is not None:
+            return None
+        return NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
+
     # ---- thread-safe API ---------------------------------------------------------
+    def set_box(self, left=None, top=None, bottom=None, wrap=None):
+        """Move the guide box (points; any subset). Ignored unless the result is a sensible box. Caller: /api/box."""
+        with self.lock:
+            l, t, b, w = (float(round(v)) if v is not None else cur for v, cur in
+                          ((left, self.left_px), (top, self.top_px), (bottom, self.bottom_px), (wrap, self.wrap_px)))
+            if not (0 <= l and w - l >= 40 and w <= self.sw and 0 <= t and b - t >= 10 and b <= self.sh):
+                return False
+            self.left_px, self.top_px, self.bottom_px, self.wrap_px = l, t, b, w
+            self._save_geometry()
+        AppHelper.callAfter(self._refresh)
+        return True
+
+    def calibrate(self, proc=None):
+        """Start "Set position on screen". Callers: /api/calibrate (passes the renderer's browser), menu bar."""
+        if proc is not None:
+            self._proc = proc
+        AppHelper.callAfter(self._cal_start)
     def toggle(self, name):
         with self.lock:
             if name == "infloww":
@@ -333,14 +519,16 @@ class Overlay:
 
     def nudge(self, d):
         with self.lock:
-            self.wrap_px += d
+            self.wrap_px = max(self.left_px + 40, self.wrap_px + d)
             save_wrap_ref(self.wrap_px * REF_W / self.sw)
         AppHelper.callAfter(self._refresh)
 
     def reset_wrap(self):
+        """Back to the default box and wrap line."""
         clear_wrap()
+        clear_box()
         with self.lock:
-            self.wrap_px = self._x(GUIDE_WRAP_DEFAULT_REF)
+            self._load_geometry()
         AppHelper.callAfter(self._refresh)
 
     def balloon(self, title, text):
@@ -356,6 +544,8 @@ class Overlay:
     # ---- renderer window helpers ------------------------------------------------------
     def focus_window(self, proc):
         """proc = the browser process running our app window (wrap_renderer.App.open_window)."""
+        if proc is not None:
+            self._proc = proc  # remembered for calibration from the menu bar
         if proc is None or proc.poll() is not None:
             return False
         ra = NSRunningApplication.runningApplicationWithProcessIdentifier_(proc.pid)
