@@ -4,3 +4,6 @@ __pycache__/
 # Private working data: creator captions, outputs and logs (never publish)
 Claude outputs/
 format_skill/
+
+# Auto-updater scratch folder (only exists mid-update)
+.update/

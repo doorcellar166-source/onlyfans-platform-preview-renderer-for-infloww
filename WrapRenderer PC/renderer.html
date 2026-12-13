@@ -50,6 +50,8 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--deep);border:1p
 #top .sp{flex:1}
 #hostNote{color:var(--mut);font-size:12px}
 #hostNote.err{color:var(--warn)}
+#updBtn{background:var(--acc);color:#fff;border-color:transparent;font-weight:600}
+#updBtn[hidden]{display:none}
 .gbtn .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
 #main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:14px;padding:14px;flex:1;min-height:0;overflow:hidden}
 .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0}
@@ -213,6 +215,7 @@ table.cal th{color:var(--mut);font-weight:500}
   <button class="gbtn" id="gPC" title="Ctrl+Shift+F12"><span class="dot" style="background:var(--green)"></span>PC <kbd>Ctrl+Shift+F12</kbd></button>
   <button class="gbtn" id="gMob" title="Ctrl+Shift+F7"><span class="dot" style="background:var(--cyan)"></span>Mobile <kbd>Ctrl+Shift+F7</kbd></button>
   <span id="hostNote"></span>
+  <button id="updBtn" hidden></button>
   <span class="sp"></span>
   <div style="display:flex;align-items:center;gap:8px">
     <span class="meta" style="color:var(--mut)">Previews:</span>
@@ -1350,17 +1353,24 @@ window.hostState = function(st){   // called by Python on hotkey/tray changes
   hostState = st;
   $('gInf').classList.toggle('on', !!st.infloww); $('gPC').classList.toggle('on', !!st.pc); $('gMob').classList.toggle('on', !!st.mobile);
   const msgs=[]; if(!('pc' in st)) msgs.push('An older copy of the app is still running, so PC guides will not work. Quit it from the tray / menu bar, then reopen.');
+  if('update' in st) showUpdate(st.update);   // set by the host's auto-updater (updater.py); toggle/nudge replies omit it
   if(st.hotkeyErrors && st.hotkeyErrors.length) msgs.push('Hotkeys in use elsewhere: '+st.hotkeyErrors.join(', ')+' (close wrap_overlay.exe?)');
   $('hostNote').textContent = msgs.join(' '); $('hostNote').className = msgs.length?'err':'';
   const before=S.inflowwWidth; syncInflowwFromHost();
   if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if($('calDrawer').classList.contains('open')) buildCalibration(); }
 };
+function showUpdate(u){                      // u = {version, notes} once a newer release is installed, else null
+  const b=$('updBtn'); b.hidden=!u; if(!u) return;
+  b.textContent='Updated to v'+u.version+' \u2014 Restart';
+  b.title=(u.notes||'').trim() || 'A new version is installed. Restart to use it.';
+  b.onclick=async()=>{ b.disabled=true; b.textContent='Restarting\u2026'; clearTimeout(_saveT); await saveSettings(); host.restart().catch(()=>{}); };
+}
 let _saveT=0;
 function saveSettingsSoon(){ clearTimeout(_saveT); _saveT=setTimeout(saveSettings, 500); }
 function saveSettings(){
   S.draft = chars;
   const json=JSON.stringify(S);
-  if(host) host.save_settings(json).catch(()=>{});
+  if(host) return host.save_settings(json).catch(()=>{});
   else { try{ localStorage.setItem('wrapRenderer', json); }catch(e){} }
 }
 async function loadSettings(){
@@ -1418,6 +1428,7 @@ function makeHttpHost(token){
     reset_wrap: ()=>call('reset',{}),
     save_settings: (text)=>call('settings',{text}),
     load_settings: ()=>call('settings').then(x=>x.text),
+    restart: ()=>call('restart',{}),
   };
 }
 let _lastStateJson='', _hostDown=false;
