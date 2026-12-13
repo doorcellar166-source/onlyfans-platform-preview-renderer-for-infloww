@@ -79,7 +79,13 @@ def latest_release(info):
     digest = asset.get("digest") or ""          # "sha256:<hex>" on current GitHub; may be missing
     return {"version": tag.lstrip("vV"), "url": asset["browser_download_url"],
             "sha256": digest[7:].lower() if digest.startswith("sha256:") else "",
-            "notes": rel.get("body") or ""}
+            "notes": _notes(rel.get("body") or "")}
+
+
+def _notes(body):
+    """Release notes without release.sh's "**Download:** ..." paragraph (shown as the page's tooltip)."""
+    paras = body.replace("\r\n", "\n").split("\n\n")
+    return "\n\n".join(p for p in paras if not p.lstrip().startswith("**Download:**")).strip()
 
 
 def _download(url, path, sha256):
