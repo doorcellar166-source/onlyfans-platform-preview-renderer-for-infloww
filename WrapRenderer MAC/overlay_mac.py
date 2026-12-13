@@ -392,6 +392,8 @@ def acquire_single_instance():
         fcntl.flock(_LOCK_FH, fcntl.LOCK_EX | fcntl.LOCK_NB)
         return True
     except OSError:
+        _LOCK_FH.close()  # retried by wrap_renderer.acquire_single_instance after a restart
+        _LOCK_FH = None
         return False
 
 

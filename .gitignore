@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+# Auto-updater scratch folder (only exists mid-update)
+.update/

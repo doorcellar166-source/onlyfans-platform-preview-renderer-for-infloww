@@ -9,7 +9,7 @@ Paste or type a PPV message and see how it wraps in **Infloww**, on **PC** (Only
 | **Windows** | [WrapRenderer-Windows.zip](https://github.com/doorcellar166-source/onlyfans-platform-preview-renderer-for-infloww/releases/latest/download/WrapRenderer-Windows.zip) | Unzip it, open the folder, double-click **Start Wrap Renderer.bat** |
 | **Mac** | [WrapRenderer-Mac.zip](https://github.com/doorcellar166-source/onlyfans-platform-preview-renderer-for-infloww/releases/latest/download/WrapRenderer-Mac.zip) | Unzip it, open the folder, double-click **Start Wrap Renderer (Mac).command** |
 
-These links always give the newest version. Older versions are on the [Releases page](https://github.com/doorcellar166-source/onlyfans-platform-preview-renderer-for-infloww/releases).
+These links always give the newest version. After that it **updates itself**: when you start it and a new version is out, it installs it and shows **Updated to vX — Restart** at the top. (Copies older than v1.3.0 don't have the updater, so download once more to get it.) Older versions are on the [Releases page](https://github.com/doorcellar166-source/onlyfans-platform-preview-renderer-for-infloww/releases).
 
 **Mac, first launch:** macOS may say it can't verify the file. Click **Done**, go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. The first run needs internet and takes about 30 seconds. After that, use the **Wrap Renderer** app it puts on your Desktop.
 

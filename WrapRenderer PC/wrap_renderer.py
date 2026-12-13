@@ -190,6 +190,7 @@ if IS_WIN:
     _sig(shell32.Shell_NotifyIconW, [wt.DWORD, ctypes.POINTER(NOTIFYICONDATAW)])
     _sig(kernel32.GetModuleHandleW, [wt.LPCWSTR], wt.HMODULE)
     _sig(kernel32.CreateMutexW, [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR], wt.HANDLE)
+    _sig(kernel32.CloseHandle, [wt.HANDLE])
 
     WM_DESTROY, WM_CLOSE, WM_PAINT, WM_HOTKEY = 0x0002, 0x0010, 0x000F, 0x0312
     WM_APP_TRAY, WM_APP_REFRESH, WM_APP_BALLOON = 0x8001, 0x8002, 0x8003
@@ -587,7 +588,7 @@ def make_handler(app):
             if not path.startswith("/api/") or not self._authed():
                 return self._send(404, {"error": "not found"})
             if path == "/api/state":
-                return self._send(200, app.overlay.state())
+                return self._send(200, {**app.overlay.state(), "update": app.update})
             if path == "/api/settings":
                 return self._send(200, {"text": load_settings_text()})
             return self._send(404, {"error": "not found"})
@@ -623,6 +624,9 @@ def make_handler(app):
             if path == "/api/open":  # sent by a second launch
                 threading.Thread(target=app.open_window, daemon=True).start()
                 return self._send(200, {"ok": True})
+            if path == "/api/restart":  # page's "Restart" button after an update installed
+                threading.Thread(target=app.restart, daemon=True).start()
+                return self._send(200, {"ok": True})
             return self._send(404, {"error": "not found"})
 
     return Handler
@@ -656,6 +660,7 @@ class App:
         self.quitting = False
         self.hide_note_shown = False
         self.done = threading.Event()
+        self.update = None  # {"version", "notes"} once a newer release is installed (shown by the page)
         self.overlay = Overlay(on_open=self.open_window, on_quit=self.quit)
 
     def url(self):
@@ -707,6 +712,29 @@ class App:
             self.hide_note_shown = True
             self.overlay.balloon(APP_NAME, "Still running in the tray. Double-click the icon to reopen, right-click to quit.")
 
+    def check_for_update(self):
+        """Background thread at launch: install a newer release (updater.py), then tell the user.
+        Failures (offline, GitHub down, a bad zip) are logged to update.log and otherwise ignored."""
+        try:
+            import updater
+            done = updater.check_and_install()
+        except Exception as e:
+            log_update(f"update check failed: {e!r}")
+            return
+        if done:
+            log_update(f"installed v{done['version']}")
+            self.update = done
+            self.overlay.balloon(APP_NAME, f"Updated to v{done['version']}. Click Restart in the Wrap Renderer "
+                                           "window, or quit and reopen, to start using it.")
+
+    def restart(self):
+        """Start a fresh copy (it waits for this one to exit), then quit. Caller: /api/restart."""
+        import subprocess
+        import updater
+        subprocess.Popen(updater.relaunch_args(), cwd=updater.APP_DIR, close_fds=True,
+                         creationflags=0x00000008 | 0x00000200)  # DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP
+        self.quit()
+
     def quit(self):
         self.quitting = True
         h = self._existing_window()
@@ -718,6 +746,30 @@ class App:
         except OSError:
             pass
         self.done.set()
+
+
+def log_update(line):
+    import time
+    try:
+        with open(os.path.join(os.path.dirname(settings_path()), "update.log"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line + "\n")
+    except OSError:
+        pass
+
+
+def acquire_single_instance(wait):
+    """True if we're the only copy. A restarted copy waits up to `wait` seconds for the old one to exit.
+    Keeps the mutex handle alive for the process lifetime."""
+    import time
+    deadline = time.time() + wait
+    while True:
+        h = kernel32.CreateMutexW(None, False, MUTEX_NAME)
+        if ctypes.get_last_error() != 183:  # not ERROR_ALREADY_EXISTS
+            return True
+        kernel32.CloseHandle(h)  # or our own handle would keep the old mutex alive
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.25)
 
 
 def signal_running_instance():
@@ -737,8 +789,7 @@ def signal_running_instance():
 def main():
     set_dpi_aware()
     if IS_WIN:
-        kernel32.CreateMutexW(None, False, MUTEX_NAME)
-        if ctypes.get_last_error() == 183:  # ERROR_ALREADY_EXISTS -> just open the existing window
+        if not acquire_single_instance(15 if "--restarted" in sys.argv else 0):  # just open the existing window
             if not signal_running_instance():
                 user32.MessageBoxW(None, "Wrap Renderer is already running — check the tray.", APP_NAME, 0x40)
             return
@@ -747,6 +798,7 @@ def main():
     app.overlay.ready.wait(3)
     app.serve()
     app.open_window()
+    threading.Thread(target=app.check_for_update, daemon=True, name="updater").start()
     app.done.wait()
     if app.httpd:
         app.httpd.shutdown()

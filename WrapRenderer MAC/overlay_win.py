@@ -102,6 +102,7 @@ if IS_WIN:
     _sig(shell32.Shell_NotifyIconW, [wt.DWORD, ctypes.POINTER(NOTIFYICONDATAW)])
     _sig(kernel32.GetModuleHandleW, [wt.LPCWSTR], wt.HMODULE)
     _sig(kernel32.CreateMutexW, [ctypes.c_void_p, wt.BOOL, wt.LPCWSTR], wt.HANDLE)
+    _sig(kernel32.CloseHandle, [wt.HANDLE])
 
     WM_DESTROY, WM_CLOSE, WM_PAINT, WM_HOTKEY = 0x0002, 0x0010, 0x000F, 0x0312
     WM_APP_TRAY, WM_APP_REFRESH, WM_APP_BALLOON = 0x8001, 0x8002, 0x8003
@@ -467,7 +468,11 @@ def acquire_single_instance():
     """True if we're the only copy. Keeps the mutex handle alive for the process lifetime."""
     global _MUTEX
     _MUTEX = kernel32.CreateMutexW(None, False, MUTEX_NAME)
-    return ctypes.get_last_error() != 183  # ERROR_ALREADY_EXISTS
+    if ctypes.get_last_error() != 183:  # ERROR_ALREADY_EXISTS
+        return True
+    kernel32.CloseHandle(_MUTEX)  # so a retry (wrap_renderer.acquire_single_instance) can see it go away
+    _MUTEX = None
+    return False
 
 
 def notify(msg):

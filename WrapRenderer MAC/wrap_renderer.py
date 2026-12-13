@@ -14,6 +14,7 @@ Wiring map: ARCHITECTURE.md.
 import json
 import os
 import subprocess
+import sys
 import threading
 import time
 
@@ -105,7 +106,7 @@ def make_handler(app):
                 return self._send(404, {"error": "not found"})
             if path == "/api/state":
                 app.last_poll = time.time()
-                return self._send(200, app.overlay.state())
+                return self._send(200, {**app.overlay.state(), "update": app.update})
             if path == "/api/settings":
                 return self._send(200, {"text": load_settings_text()})
             return self._send(404, {"error": "not found"})
@@ -143,6 +144,9 @@ def make_handler(app):
                 return self._send(200, {"ok": True})
             if path == "/api/open":  # sent by a second launch
                 threading.Thread(target=app.open_window, daemon=True).start()
+                return self._send(200, {"ok": True})
+            if path == "/api/restart":  # page's "Restart" button after an update installed
+                threading.Thread(target=app.restart, daemon=True).start()
                 return self._send(200, {"ok": True})
             return self._send(404, {"error": "not found"})
 
@@ -185,6 +189,7 @@ class App:
         self.quitting = False
         self.hide_note_shown = False
         self.done = threading.Event()
+        self.update = None       # {"version", "notes"} once a newer release is installed (shown by the page)
         Overlay = backend.Overlay if backend else NullOverlay
         self.overlay = Overlay(on_open=self.open_window, on_quit=self.quit)
 
@@ -233,8 +238,31 @@ class App:
             self.hide_note_shown = True
             self.overlay.balloon(APP_NAME, "Still running in the tray. Double-click the icon to reopen, right-click to quit.")
 
+    def check_for_update(self):
+        """Background thread at launch: install a newer release (updater.py), then tell the user.
+        Failures (offline, GitHub down, a bad zip) are logged to update.log and otherwise ignored."""
+        try:
+            import updater
+            done = updater.check_and_install()
+        except Exception as e:
+            log_update(f"update check failed: {e!r}")
+            return
+        if done:
+            log_update(f"installed v{done['version']}")
+            self.update = done
+            self.overlay.balloon(APP_NAME, f"Updated to v{done['version']}. Click Restart in the Wrap Renderer "
+                                           "window, or quit and reopen, to start using it.")
+
+    def restart(self):
+        """Start a fresh copy (it waits for this one to exit), then quit. Caller: /api/restart."""
+        import updater
+        kw = {"creationflags": 0x00000008 | 0x00000200} if IS_WIN else {"start_new_session": True}
+        subprocess.Popen(updater.relaunch_args(), cwd=updater.APP_DIR, close_fds=True,
+                         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **kw)
+        self.quit()
+
     def quit(self):
-        """Callers: tray/menu-bar Quit, Ctrl+Shift+F8."""
+        """Callers: tray/menu-bar Quit, Ctrl+Shift+F8, restart()."""
         self.quitting = True
         self.overlay.close_window(self.browser)
         try:
@@ -243,6 +271,25 @@ class App:
             pass
         self.done.set()
         self.overlay.stop()
+
+
+def log_update(line):
+    try:
+        with open(os.path.join(data_dir(), "update.log"), "a", encoding="utf-8") as f:
+            f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line + "\n")
+    except OSError:
+        pass
+
+
+def acquire_single_instance(wait):
+    """backend.acquire_single_instance, retried for up to `wait` seconds (a restarted copy waits
+    for the old one to exit)."""
+    deadline = time.time() + wait
+    while not backend.acquire_single_instance():
+        if time.time() >= deadline:
+            return False
+        time.sleep(0.25)
+    return True
 
 
 def signal_running_instance():
@@ -262,7 +309,7 @@ def signal_running_instance():
 def main():
     if backend:
         backend.set_dpi_aware()
-        if not backend.acquire_single_instance():  # already running -> just show its window
+        if not acquire_single_instance(15 if "--restarted" in sys.argv else 0):  # already running -> show its window
             if not signal_running_instance():
                 backend.notify("Wrap Renderer is already running — look for it in the tray / menu bar.")
             return
@@ -271,6 +318,7 @@ def main():
     app.overlay.ready.wait(3)
     app.serve()
     app.open_window()
+    threading.Thread(target=app.check_for_update, daemon=True, name="updater").start()
     app.overlay.run_main_loop(app.done)  # returns on quit
     if app.httpd:
         app.httpd.shutdown()

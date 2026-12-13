@@ -117,3 +117,17 @@ Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#e
 - **New device**: add to `DEVICES`.
 - **New toolbar action** (like Centre): a button in `#tb`, wire it in `buildToolbar()`, optional shortcut in the editor `keydown` handler; snapshot with `pushHistory()` before changing `chars`.
 - **New overlay preset**: add a flag to `Overlay`, a branch in `_paint`, a hotkey in `HOTKEYS` + `_proc`, a menu item in `_menu`, a key in `state()`, and a button + `hostState` handling in `renderer.html`.
+
+## Auto-updater (added 2026-12-12)
+
+Release builds update themselves from the repo's latest GitHub release. `updater.py` is the same file in both folders.
+
+| Piece | Called by | Depends on |
+|---|---|---|
+| `version.json` (`{"version","repo","asset"}`) | `updater.installed()` | Written into each zip by `release.sh` (`git archive --add-virtual-file`); **not committed**, so a git checkout never self-updates |
+| `updater.check_and_install()` | `App.check_for_update` (background thread, once per launch, from `main()`) | `latest_release` (GitHub API), `_download` (SHA-256 from the asset's `digest`), `_extract` (one top folder, required files, matching version/asset), `_swap_in` (rename-in with rollback; `version.json` last); stages in `<app>/.update/` |
+| `App.update` → `/api/state` `"update"` | `pollHost` → `hostState` → `showUpdate()` | `#updBtn` in `#top` ("Updated to vX — Restart"); toggle/nudge replies omit `update`, so the page only reacts when the key is present |
+| `POST /api/restart` → `App.restart()` | `#updBtn` click (after `await saveSettings()`) | Spawns `updater.relaunch_args()` (`--restarted`), then `App.quit()`; the new copy retries `acquire_single_instance` for up to 15 s |
+| `update.log` in the data folder | `log_update()` | Every failed check and every install; failures never interrupt the app |
+
+Files removed from a release are left behind (harmless). Settings live in the data folder, so updates never touch them.
