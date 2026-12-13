@@ -87,7 +87,7 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 #updBtn{height:26px;padding:0 12px;margin-left:6px;border-radius:13px;background:var(--acc);color:var(--accTx);font-weight:600;font-size:12.5px;box-shadow:var(--priSh)}
 #updBtn:hover{background:var(--acc);opacity:.88}
 #updBtn[hidden]{display:none}
-#main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;padding:0 12px 12px;flex:1;min-height:0;overflow:hidden}
+#main{display:grid;grid-template-columns:clamp(340px,32vw,452px) minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:12px;padding:0 12px 12px;flex:1;min-height:0;overflow:hidden}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0;
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--cardSh)}
 /* card headers: Message and the three previews share one 44px row */
@@ -178,7 +178,7 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .txt span,#ed span{line-height:normal}
 
 /* ---------- previews ---------- */
-#pv{display:flex;gap:12px;min-height:0;overflow:auto;align-items:flex-start}
+#pv{display:flex;gap:12px;min-width:0;min-height:0;overflow:auto;align-items:flex-start}
 #pv::-webkit-scrollbar{height:10px;width:10px}
 #pv::-webkit-scrollbar-track,#pv::-webkit-scrollbar-corner{background:transparent}
 #pv::-webkit-scrollbar-thumb{background:var(--bdS);border-radius:5px}
@@ -197,15 +197,20 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 
 /* The stage is inset into the card like a screen. Everything inside .shot is drawn in the platform's own pixels.
    .shot.dark / .shot.light = that preview's appearance (S.paneTheme): colours only, never sizes, so wrapping is the same in both. */
+/* Scale to fit (layoutPreviews): .shot is laid out at true 100% size, so wrapping is exact, then drawn with transform:scale(--z).
+   .shotWrap gets the scaled width and height explicitly. Never use CSS zoom here: it would re-wrap the text.
+   --px is one screen pixel inside the scaled stage, so guides, ticks and hairlines never wash out. */
 .shotWrap{position:relative;margin:0 6px 6px;border-radius:12px;overflow:hidden}
 .shotWrap::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:none;z-index:3}
 .shotWrap:has(.shot.light)::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.09)}
-.shot{position:relative;background:var(--page);color:var(--def)}
+.shot{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;--z:1;--px:calc(1px / var(--z));--rh:calc(24px / var(--z));--x0:0px;--w:0px;--gb:0px;background:var(--page);color:var(--def)}
 .shot.dark{--page:#161618;--bubble:#242529;--bubbleBd:transparent;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;
   --red:#FF4D4D;--green:#3DD68C;--cyan:#3BC9FF;
+  --rulerBg:#121214;--rulerBd:#2A2B30;--tick:#34353B;--tickM:#6B6C72;--rulerN:#6B6C72;--wflagTx:#121214;
   --stage:#121214;--phoneTx:#F6F7F8;--sep:#2A2B30;--ava:#2A2B30;--frame:#242529;--frameSh:0 0 0 1.5px #34353B;--pb:10px;--pr:54px;--island:0 0 0 1px #2A2B30}
 .shot.light{--page:#FFFFFF;--bubble:#F1F2F4;--bubbleBd:transparent;--def:#17181B;--grey:#8A96A3;--blue:#4DACEA;
   --red:#E5383B;--green:#12A15F;--cyan:#0A93CF;
+  --rulerBg:#F3F3F5;--rulerBd:#E1E1E5;--tick:#C6C7CC;--tickM:#85868D;--rulerN:#5F6068;--wflagTx:#fff;
   --stage:#ECECEF;--phoneTx:#000;--sep:#E5E7EA;--ava:#D3D5D9;--frame:#D9DADF;--frameSh:0 0 0 1px rgba(0,0,0,.10),0 16px 32px -16px rgba(0,0,0,.28);--pb:6px;--pr:50px;--island:none}
 #infShot.light{--page:#F4F6F8;--bubble:#FFFFFF;--bubbleBd:#E3E7EB}
 #infShot{--g:var(--red)} #pcShot{--g:var(--green)} #mobShot{--g:var(--cyan)}
@@ -213,16 +218,27 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .pvBody{padding:30px 32px 36px}
 #infShot .pvBody{padding-left:56px}
 #mobShot .pvBody{padding:22px 36px 26px}
-.bubble{background:var(--bubble);box-shadow:inset 0 0 0 1px var(--bubbleBd);display:inline-block;vertical-align:top}
+.bubble{background:var(--bubble);box-shadow:inset 0 0 0 var(--px) var(--bubbleBd);display:inline-block;vertical-align:top}
 #infBubble{padding:18px;border-radius:8px}
 #pcBubble{padding:12px;border-radius:12px}
 .txtbox{position:relative}
 .txt{white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:var(--def)}
 .ln{position:relative}
 .ln.diff::after{content:attr(data-badge);position:absolute;top:2px;font:600 10px/16px var(--ui);color:#1A1200;background:var(--warn);border-radius:4px;padding:0 4px;white-space:nowrap}
-.gd{position:absolute;top:-6px;bottom:-6px;width:1px;pointer-events:none;z-index:2;color:var(--g)}
-.gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 2px,transparent 2px 7px)}
-.gd:not(.c){background:currentColor}
+/* Ruler under each preview header, in that platform's real pixels: a tick every 10px, a longer one every 50px, a label every 100px.
+   0 sits on the text box's left edge (--x0) and the width flag on its right edge (--x0 + --w). Labels come from buildRuler(). */
+.ruler{position:relative;height:var(--rh);background-color:var(--rulerBg);border-top:var(--px) solid var(--rulerBd);border-bottom:var(--px) solid var(--rulerBd);
+  background-image:linear-gradient(90deg,var(--tick) var(--px),transparent var(--px)),linear-gradient(90deg,var(--tickM) var(--px),transparent var(--px));
+  background-size:10px calc(5px / var(--z)),50px calc(9px / var(--z));
+  background-position:var(--x0) 100%,var(--x0) 100%;background-repeat:repeat-x}
+.ruler .n{position:absolute;top:calc(3px / var(--z));font:500 calc(9.5px / var(--z))/1 var(--ui);color:var(--rulerN);font-variant-numeric:tabular-nums;margin-left:calc(4px / var(--z))}
+.ruler .wflag{position:absolute;left:calc(var(--x0) + var(--w));top:calc(3px / var(--z));transform:translateX(-50%);
+  font:600 calc(10px / var(--z))/calc(15px / var(--z)) var(--ui);font-variant-numeric:tabular-nums;color:var(--wflagTx);background:var(--g);
+  padding:0 calc(5px / var(--z));border-radius:calc(3px / var(--z));white-space:nowrap}
+/* Guide lines drop from the ruler to just under the text: left edge, centre (dashed), right edge. Placed by layoutPreviews(). */
+.gd{position:absolute;top:var(--rh);height:calc(var(--gb) - var(--rh));width:var(--px);pointer-events:none;z-index:2;color:var(--g);background:currentColor}
+.gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 3px,transparent 3px 8px);opacity:.8}
+.shot.light .gd.c{opacity:1}
 .noguides .gd{display:none}
 #infTxt .ln.diff::after{right:calc(100% + 24px)}
 #pcTxt .ln.diff::after{right:calc(100% + 24px)}
@@ -335,12 +351,13 @@ table.cal th{color:var(--mut);font-weight:500}
     <section class="card" id="infCard" style="--g:var(--red)">
       <header class="chead"><span class="dot"></span><h2>Infloww</h2><span class="tools"></span></header>
       <div class="shotWrap"><div class="shot dark" id="infShot">
+        <div class="ruler" id="infRuler"></div>
         <div class="pvBody">
           <div class="bubble" id="infBubble"><div class="txtbox" id="infBox">
-            <div class="gd" style="left:0"></div><div class="gd c" id="infC"></div><div class="gd" id="infR"></div>
             <div class="txt" id="infTxt"></div>
           </div></div>
         </div>
+        <div class="gd" id="infL"></div><div class="gd c" id="infC"></div><div class="gd" id="infR"></div>
       </div></div>
     </section>
     <button class="strip" id="infStrip" style="--g:var(--red)" title="Show the Infloww preview" hidden><span class="dot"></span><span class="vname">Infloww</span></button>
@@ -348,12 +365,13 @@ table.cal th{color:var(--mut);font-weight:500}
     <section class="card" id="pcCard" style="--g:var(--green)">
       <header class="chead"><span class="dot"></span><h2>PC</h2><span class="tools"></span></header>
       <div class="shotWrap"><div class="shot dark" id="pcShot">
+        <div class="ruler" id="pcRuler"></div>
         <div class="pvBody">
           <div class="bubble" id="pcBubble"><div class="txtbox" id="pcBox">
-            <div class="gd" style="left:0"></div><div class="gd c" id="pcC"></div><div class="gd" id="pcR"></div>
             <div class="txt" id="pcTxt"></div>
           </div></div>
         </div>
+        <div class="gd" id="pcL"></div><div class="gd c" id="pcC"></div><div class="gd" id="pcR"></div>
       </div></div>
     </section>
     <button class="strip" id="pcStrip" style="--g:var(--green)" title="Show the PC preview" hidden><span class="dot"></span><span class="vname">PC</span></button>
@@ -363,19 +381,20 @@ table.cal th{color:var(--mut);font-weight:500}
         <span class="tools"><span class="seg" id="mobOS" role="group" aria-label="Phone type"><button data-os="iphone" title="Preview as an iPhone">iPhone</button><button data-os="android" title="Preview as an Android phone">Android</button></span></span>
       </header>
       <div class="shotWrap"><div class="shot dark" id="mobShot">
+        <div class="ruler" id="mobRuler"></div>
         <div class="pvBody">
           <div id="phone">
             <div class="bar"><span>2:36</span><span class="island"></span><span class="sig">5G<i></i></span></div>
             <div class="chatHead"><span class="ava"></span>Creator</div>
             <div id="phoneScroll">
               <div id="mobBubble"><div class="txtbox" id="mobBox">
-                <div class="gd" style="left:0"></div><div class="gd c" id="mobC"></div><div class="gd" id="mobR"></div>
                 <div class="txt" id="mobTxt"></div>
               </div></div>
             </div>
             <div class="home"></div>
           </div>
         </div>
+        <div class="gd" id="mobL"></div><div class="gd c" id="mobC"></div><div class="gd" id="mobR"></div>
       </div></div>
     </section>
     <button class="strip" id="mobStrip" style="--g:var(--cyan)" title="Show the Mobile preview" hidden><span class="dot"></span><span class="vname">Mobile</span></button>
@@ -417,9 +436,9 @@ const PC_LEFT_REF_DEFAULT = 1061, PC_WIDTH_DEFAULT = 390;
 
 // Preview panes in display order. doRefresh(), applyPaneVars() and the card-header buttons all read this.
 const PANES = [
-  {key:'infloww', name:'Infloww', card:'infCard', shot:'infShot', strip:'infStrip', eye:'pgInf', tbtn:'ptInf', hbtn:'phInf', hotkey:'Ctrl+Shift+F9',  txt:'infTxt', width:()=>S.inflowwWidth},
-  {key:'pc',      name:'PC',      card:'pcCard',  shot:'pcShot',  strip:'pcStrip',  eye:'pgPC',  tbtn:'ptPC',  hbtn:'phPC',  hotkey:'Ctrl+Shift+F12', txt:'pcTxt',  width:()=>S.pcWidth},
-  {key:'mobile',  name:'Mobile',  card:'mobCard', shot:'mobShot', strip:'mobStrip', eye:'pgMob', tbtn:'ptMob', hbtn:'phMob', hotkey:'Ctrl+Shift+F7',  txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
+  {key:'infloww', name:'Infloww', card:'infCard', shot:'infShot', g:'inf', strip:'infStrip', eye:'pgInf', tbtn:'ptInf', hbtn:'phInf', hotkey:'Ctrl+Shift+F9',  txt:'infTxt', width:()=>S.inflowwWidth},
+  {key:'pc',      name:'PC',      card:'pcCard',  shot:'pcShot',  g:'pc',  strip:'pcStrip',  eye:'pgPC',  tbtn:'ptPC',  hbtn:'phPC',  hotkey:'Ctrl+Shift+F12', txt:'pcTxt',  width:()=>S.pcWidth},
+  {key:'mobile',  name:'Mobile',  card:'mobCard', shot:'mobShot', g:'mob', strip:'mobStrip', eye:'pgMob', tbtn:'ptMob', hbtn:'phMob', hotkey:'Ctrl+Shift+F7',  txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
 ];
 
 const DEFAULTS = {
@@ -1293,10 +1312,10 @@ function applyPaneVars(){
   for(const lv of LEVELS){ inf.style.setProperty('--'+lv, S.sizes.infloww[lv]+'px'); mob.style.setProperty('--'+lv, S.sizes.mobile[lv]+'px'); pc.style.setProperty('--'+lv, S.sizes.pc[lv]+'px'); ed.style.setProperty('--'+lv, S.sizes.infloww[lv]+'px'); }
   for(const el of [inf,mob,pc,ed]) el.style.lineHeight = S.lineHeight+'px';
   const iw=S.inflowwWidth, mw=mobileTextWidth(), dw=deviceWidth(), pw=S.pcWidth;
-  $('infBox').style.width=iw+'px'; $('infR').style.left=iw+'px'; $('infC').style.left=Math.floor(iw/2)+'px';
-  $('pcBox').style.width=pw+'px'; $('pcR').style.left=pw+'px'; $('pcC').style.left=Math.floor(pw/2)+'px';
+  $('infBox').style.width=iw+'px';
+  $('pcBox').style.width=pw+'px';
   $('pcBubble').style.padding=S.bubblePadPC+'px';
-  $('mobBox').style.width=mw+'px'; $('mobR').style.left=mw+'px'; $('mobC').style.left=Math.floor(mw/2)+'px';
+  $('mobBox').style.width=mw+'px';
   $('phone').style.setProperty('--dw', dw+'px');   // CSS adds the frame border, which differs between appearances
   $('mobBubble').style.width=(mw+2*S.bubblePad)+'px'; $('mobBubble').style.padding=S.bubblePad+'px';
   $('mobTxt').classList.toggle('ios', S.device.startsWith('ip')); $('mobTxt').classList.toggle('android', S.device==='android');
@@ -1335,6 +1354,44 @@ function updatePaneChrome(){
     $(p.card).hidden=!S.panes[p.key]; $(p.strip).hidden=!!S.panes[p.key];
   }
   updateEyes();
+  layoutPreviews();
+}
+/* ---- scale to fit, rulers, guide lines ----
+   One scale z for every visible preview, chosen so the cards fill #pv's width with equal gaps and hug their content height.
+   It never goes above the scale at which the tallest card still fits (unless that is under 100%), nor outside Z_MIN..Z_MAX.
+   Runs after applyPaneVars()/updatePaneChrome(), after every doRefresh() (content height changes) and from pvResizeObserver. */
+const RULER_H=24, Z_MIN=.4, Z_MAX=1.5, PV_GAP=12, STRIP_W=36, CARD_CHROME_W=14, CARD_CHROME_H=52;   // chrome = card border + stage inset (+ 44px header)
+function layoutPreviews(){
+  const pv=$('pv'), vis=PANES.filter(p=>S.panes[p.key]);
+  if(!vis.length || !pv.clientWidth) return;
+  const m=vis.map(p=>{ const shot=$(p.shot), body=shot.querySelector('.pvBody'); return {p, shot, w:body.offsetWidth, h:body.offsetHeight}; });   // offset sizes ignore the transform
+  let z=1;
+  for(let pass=0; pass<2; pass++){        // second pass only if a scrollbar came or went
+    const cw=pv.clientWidth, ch=pv.clientHeight;
+    const availW = cw - PV_GAP*(PANES.length-1) - STRIP_W*(PANES.length-vis.length) - CARD_CHROME_W*vis.length;
+    const zW = availW / m.reduce((a,x)=>a+x.w, 0);
+    const zH = Math.min(...m.map(x=>(ch-CARD_CHROME_H-RULER_H)/x.h));
+    z = Math.max(Z_MIN, Math.floor(Math.min(zW, Math.max(1, zH), Z_MAX)*1000)/1000);
+    for(const x of m){
+      x.shot.style.setProperty('--z', z); x.shot.style.transform=`scale(${z})`;
+      x.shot.parentNode.style.width=Math.floor(x.w*z)+'px'; x.shot.parentNode.style.height=Math.round(RULER_H + x.h*z)+'px';
+    }
+    if(pv.clientWidth===cw) break;
+  }
+  for(const x of m){
+    const sr=x.shot.getBoundingClientRect(), tr=x.shot.querySelector('.txtbox').getBoundingClientRect();
+    const w=+x.p.width(), x0=(tr.left-sr.left)/z;
+    x.shot.style.setProperty('--x0', x0+'px'); x.shot.style.setProperty('--w', w+'px'); x.shot.style.setProperty('--gb', ((tr.bottom-sr.top)/z + 8)+'px');
+    const snap=v=>((Math.round(sr.left + v*z) - sr.left)/z)+'px';   // land each line on a whole screen pixel
+    $(x.p.g+'L').style.left=snap(x0); $(x.p.g+'C').style.left=snap(x0+Math.floor(w/2)); $(x.p.g+'R').style.left=snap(x0+w);
+    buildRuler(x.p, w, z);
+  }
+}
+const pvResizeObserver = new ResizeObserver(()=>layoutPreviews());   // observes #pv's border box (bindUi), so its own scrollbars don't retrigger it
+function buildRuler(p, w, z){             // labels every 100px, stopping short of the width flag at the right end
+  const el=$(p.g+'Ruler'), key=w+'|'+z; if(el.dataset.k===key) return; el.dataset.k=key;
+  let h=''; for(let v=0; v===0 || v<=w-62/z; v+=100) h+=`<span class="n" style="left:calc(var(--x0) + ${v}px)">${v}</span>`;
+  el.innerHTML = h + `<span class="wflag" title="${p.name} text width">${+w.toFixed(1)} px</span>`;
 }
 // Eye button, three states per preview: 1 = guides in the preview only, 2 = preview guides + on-screen overlay, 3 = both off.
 // Preview guides are S.previewGuides[key]; the overlay belongs to the desktop host (hostState[key], host.toggle).
@@ -1390,6 +1447,7 @@ function doRefresh(){
     const counts=vis.map(v=>{ const n=visualLines(v.els[k]); v.total+=n; return n; });
     if(new Set(counts).size>1){ for(const v of vis){ v.els[k].classList.add('diff'); v.els[k].dataset.badge = counts.join('→'); } }  // e.g. Infloww → PC → mobile
   }
+  layoutPreviews();
   const n=plainText(chars).length; $('edMeta').textContent = n ? `${n} chars` : '';
   updateToolbar(); saveSettingsSoon();
 }
@@ -1529,6 +1587,7 @@ function bindUi(){
   $('btnUndo').onclick=()=>{ undo(); ed.focus(); };
   $('btnRedo').onclick=()=>{ redo(); ed.focus(); };
   buildPaneHeads();
+  pvResizeObserver.observe($('pv'), {box:'border-box'});
   $('mobOS').onclick=e=>{ const b=e.target.closest('button'); if(!b || (b.dataset.os==='android')===(S.device==='android')) return;
     if(S.device==='android') S.device=S.lastIphone||'ip16pro'; else { S.lastIphone=S.device; S.device='android'; } applyPaneVars(); refresh(); saveSettingsSoon(); if($('calDrawer').classList.contains('open')) buildCalibration(); };
   $('btnTheme').onclick=()=>{ const i=UI_THEMES.findIndex(x=>x[0]===S.uiTheme); S.uiTheme=UI_THEMES[(i+1)%UI_THEMES.length][0];
