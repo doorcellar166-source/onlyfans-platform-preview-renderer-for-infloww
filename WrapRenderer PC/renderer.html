@@ -10,53 +10,78 @@
 /* ==========================================================================
    Wrap Renderer UI. Wiring map for every function lives in ARCHITECTURE.md.
    ========================================================================== */
+/* Palette tokens. Dark is the default; html[data-theme=light] below overrides them (top-bar theme button, S.uiTheme). */
 :root{
-  --bg:#0D1318; --panel:#141C23; --panel2:#1A242D; --line:#26323D; --tx:#E6EBEF; --mut:#8896A3;
-  --acc:#45ADED; --red:#FF3B3B; --cyan:#3BD1FF; --green:#4CE07A; --warn:#F5B942; --ok:#4CC38A;
-  --hover:#3A4A58; --onBg:#17344A; --onTx:#CFEAFB; --onSub:#9CC8E6; --deep:#0A0F13; --thumbH:#4D6172;
-  --tagMbg:#163A2A; --tagMtx:var(--ok); --tagUbg:#3A2E12; --tagUtx:var(--warn);
+  --bg:#0C0C0E; --s1:rgba(255,255,255,.035); --s2:rgba(255,255,255,.05); --s3:rgba(255,255,255,.09); --bd:rgba(255,255,255,.08); --bdS:rgba(255,255,255,.14);
+  --tx:#F2F2F3; --mut:#9C9CA3; --dim:#6E6E76; --dotc:rgba(255,255,255,.05);
+  --acc:#F2F2F3; --accTx:#111; --sel:rgba(255,255,255,.22);
+  --solid:#17171A;                         /* opaque surface: drawer, toast, rings cut out of a card */
+  --cardSh:inset 0 1px 0 rgba(255,255,255,.08),0 20px 50px -24px rgba(0,0,0,.8);
+  --segOn:var(--s3); --segOnSh:inset 0 0 0 1px var(--bdS);
+  --field:var(--s2); --fieldH:var(--s3);
+  --priSh:0 1px 0 #fff inset,0 8px 24px -8px rgba(255,255,255,.35);
+  --red:#FF4D4D; --green:#3DD68C; --cyan:#3BC9FF; --warn:#F5B942; --warnTx:#F5B942; --ok:#3DD68C; --danger:#FF4D4D;
+  --tagMbg:rgba(61,214,140,.14); --tagMtx:#3DD68C; --tagUbg:rgba(245,185,66,.16); --tagUtx:#F5B942;
   --font: Roboto, sans-serif;  /* same as OnlyFans web: symbol fallback depends on this exact list, do not add fonts */
-  --ui: "Segoe UI", Roboto, system-ui, sans-serif;
-}
-/* App themes (toolbar ◐, S.uiTheme). They change the app chrome only: the message editor, border
-   previews and preview panes keep Infloww / OnlyFans / phone colours in every theme. */
-html[data-theme=blue]{
-  --bg:#0A1628; --panel:#0F2038; --panel2:#152B4A; --line:#22406A; --tx:#E8F1FB; --mut:#8FA9C8;
-  --hover:#33598A; --onBg:#1D4A7E; --onTx:#DDEEFF; --onSub:#A9CDF2; --deep:#071122; --thumbH:#3D6CA3;
-  --tagMbg:#123A33; --tagUbg:#3A3218;
+  --ui: "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  /* old names, still used by rules further down */
+  --panel:var(--solid); --panel2:var(--s2); --line:var(--bd); --hover:var(--bdS); --onBg:var(--s3); --onTx:var(--tx); --onSub:var(--mut); --deep:var(--solid); --thumbH:var(--dim);
+  color-scheme:dark;
 }
 html[data-theme=light]{
-  --bg:#EEF1F4; --panel:#FFFFFF; --panel2:#F3F5F8; --line:#D3DAE1; --tx:#17202B; --mut:#5B6977; --acc:#1E8FD5;
-  --hover:#A8B5C1; --onBg:#DCEDFB; --onTx:#0B4B76; --onSub:#2C6A94; --deep:#E6EAEE; --thumbH:#8F9DAA;
-  --tagMbg:#DDF3E7; --tagMtx:#1C7448; --tagUbg:#FBEFD3; --tagUtx:#8A5A00;
+  --bg:#E9E9EC; --s1:rgba(255,255,255,.7); --s2:rgba(0,0,0,.04); --s3:rgba(0,0,0,.06); --bd:rgba(0,0,0,.08); --bdS:rgba(0,0,0,.14);
+  --tx:#1A1A1E; --mut:#5F6068; --dim:#7A7B82; --dotc:rgba(0,0,0,.10);
+  --acc:#1A1A1E; --accTx:#fff; --sel:rgba(0,0,0,.13);
+  --solid:#F9F9FA;
+  --cardSh:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.04),0 14px 34px -20px rgba(20,20,30,.22);
+  --segOn:#fff; --segOnSh:0 0 0 1px rgba(0,0,0,.08),0 1px 2px rgba(0,0,0,.08);
+  --field:rgba(255,255,255,.8); --fieldH:#fff;
+  --priSh:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px -10px rgba(0,0,0,.45);
+  --red:#E5383B; --green:#12A15F; --cyan:#0A93CF; --warnTx:#8A5A00; --ok:#12A15F; --danger:#D92D30;
+  --tagMbg:rgba(18,161,95,.14); --tagMtx:#0B7A47; --tagUbg:rgba(245,185,66,.28); --tagUtx:#7A4E00;
+  color-scheme:light;
 }
-html[data-theme=light] #hostNote.err{color:#8A5A00}
-#btnTheme{font-size:16px;line-height:1;padding:4px 8px;min-width:32px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--tx);font:13px/1.4 var(--ui)}
-body{display:flex;flex-direction:column}
+html,body{margin:0;height:100%}
+body{display:flex;flex-direction:column;color:var(--tx);font:13px/1.45 var(--ui);-webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(var(--dotc) 1px,transparent 1.2px) 0 0/18px 18px,
+    radial-gradient(900px 600px at 85% -10%,rgba(255,120,90,.10),transparent 60%),
+    radial-gradient(800px 500px at 0% 110%,rgba(80,140,255,.08),transparent 60%),
+    var(--bg)}
 button,select,input{font:inherit;color:inherit}
-button{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
-button:hover{border-color:var(--hover)}
-button.on{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
+button{height:30px;padding:0 10px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;
+  display:inline-flex;align-items:center;gap:7px;white-space:nowrap;transition:background .15s,border-color .15s,color .15s}
+button:hover{background:var(--s3)}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{color:var(--tx);background:var(--segOn);box-shadow:var(--segOnSh)}
 button:disabled{opacity:.45;cursor:not-allowed}
-select,input[type=number],input[type=text]{background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:4px 6px}
+button.ic{width:28px;height:28px;padding:0;justify-content:center;color:var(--mut)}
+button.ic:hover{color:var(--tx)}
+button svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+select,input[type=number],input[type=text]{background:var(--field);border:0;box-shadow:inset 0 0 0 1px var(--bd);border-radius:8px;padding:5px 8px}
+select:hover,input[type=number]:hover,input[type=text]:hover{background:var(--fieldH)}
+select:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+option{background:var(--solid);color:var(--tx)}
 input[type=number]{width:64px}
-kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--deep);border:1px solid var(--line);border-radius:4px;padding:2px 4px;color:var(--mut)}
+input[type=checkbox]{accent-color:var(--acc)}
+kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd);border-radius:5px;padding:3px 5px;color:var(--mut)}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.sp{flex:1}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
 
 /* ---------- layout ---------- */
-#top{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
-#top h1{font-size:14px;margin:0 8px 0 0;font-weight:600;letter-spacing:.2px}
-#top .sp{flex:1}
-#hostNote{color:var(--mut);font-size:12px}
-#hostNote.err{color:var(--warn)}
-.gbtn .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;vertical-align:0}
-#main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:14px;padding:14px;flex:1;min-height:0;overflow:hidden}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;min-height:0}
-.card>header{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
-.card>header b{font-weight:600}
+#top{min-height:50px;flex:none;display:flex;align-items:center;gap:8px;padding:0 14px 0 18px;flex-wrap:wrap}
+#top h1{font-size:14px;margin:0 8px 0 0;font-weight:600;letter-spacing:-.01em}
+#hostNote{color:var(--mut);font-size:12.5px}
+#hostNote.err{color:var(--warnTx)}
+.gbtn .dot{display:inline-block}
+#main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;padding:0 12px 12px;flex:1;min-height:0;overflow:hidden}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0;
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--cardSh)}
+.card>header{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 16px;flex-wrap:wrap}
+.card>header b{font-weight:600;font-size:13.5px}
 .card>header .meta{color:var(--mut);font-size:12px}
-.card>header .sp{flex:1}
 
 /* ---------- editor ---------- */
 #tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
@@ -372,7 +397,7 @@ const DEFAULTS = {
   device: 'ip16pro', lastIphone: 'ip16pro', customW: 402,
   bubblePct: 70, bubblePad: 12,
   mobileTheme: 'light',
-  uiTheme: 'dark',           // app theme: dark | blue | light (toolbar ◐)
+  uiTheme: 'dark',           // app theme: dark | light (top-bar theme button)
   exportBreaks: 'br',        // 'br' | 'p'
   exportInlineStyles: true,
   learned: { size:{}, color:{} }, // class tokens seen in pasted HTML, reused on export
@@ -1214,11 +1239,12 @@ function updateToolbar(){
 /* ==========================================================================
    PREVIEWS + WRAP COMPARISON
    ========================================================================== */
-const UI_THEMES=[['dark','Dark'],['blue','Blue'],['light','Light']];
-function applyUiTheme(){                  // sets html[data-theme]; the ◐ button cycles Dark → Blue → Light
+const UI_THEMES=[['dark','Dark'],['light','Light']];
+function applyUiTheme(){                  // sets html[data-theme]; the top-bar theme button toggles Dark / Light
   const i=Math.max(0, UI_THEMES.findIndex(x=>x[0]===S.uiTheme));
+  S.uiTheme=UI_THEMES[i][0];              // anything unknown (the old 'blue') becomes dark
   document.documentElement.dataset.theme=UI_THEMES[i][0];
-  const b=$('btnTheme'); b.title=`Theme: ${UI_THEMES[i][1]} (click for ${UI_THEMES[(i+1)%UI_THEMES.length][1]})`; b.setAttribute('aria-label', b.title);
+  const b=$('btnTheme'); b.title=`App theme: ${UI_THEMES[i][1]} (click for ${UI_THEMES[(i+1)%UI_THEMES.length][1]})`; b.setAttribute('aria-label', b.title);
 }
 function applyPaneVars(){
   applyUiTheme();
@@ -1368,6 +1394,7 @@ async function loadSettings(){
   if(host){ try{ raw=await host.load_settings(); }catch(e){} }
   else { try{ raw=localStorage.getItem('wrapRenderer'); }catch(e){} }
   if(raw){ try{ S=deepMerge(clone(DEFAULTS), JSON.parse(raw)); S.measured=clone(DEFAULTS.measured); }catch(e){} }
+  if(S.uiTheme!=='light') S.uiTheme='dark';   // the Blue theme is gone: it and anything unknown become Dark
   if(Array.isArray(S.draft) && S.draft.length){ chars=S.draft.filter(c=>c && typeof c.t==='string').map(c=>({t:c.t,...pick(c)})); }
 }
 function initHostButtons(){
