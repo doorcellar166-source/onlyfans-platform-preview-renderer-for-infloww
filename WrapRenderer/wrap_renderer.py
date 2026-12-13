@@ -243,6 +243,7 @@ class App:
         proc = subprocess.Popen(args, close_fds=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
         if self.browser is None or self.browser.poll() is not None:
             self.browser = proc
+            self.overlay._proc = proc  # Mac: hidden during calibration started from the menu bar; ignored elsewhere
             threading.Thread(target=self._watch, args=(proc,), daemon=True).start()
 
     def _watch(self, proc):

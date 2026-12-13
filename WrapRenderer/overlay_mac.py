@@ -22,10 +22,11 @@ import sys
 import threading
 
 import objc  # noqa: F401  (loads the bridge)
-from AppKit import (NSApplication, NSBackingStoreBuffered, NSBezierPath, NSColor, NSCursor, NSFont,
+from AppKit import (NSApplication, NSBackingStoreBuffered, NSBezierPath, NSColor, NSCursor, NSEvent, NSFont,
                     NSFontAttributeName, NSForegroundColorAttributeName, NSImage, NSMenu, NSMenuItem,
                     NSRunningApplication, NSScreen, NSStatusBar, NSVariableStatusItemLength, NSView, NSWindow,
-                    NSRectFillUsingOperation)
+                    NSRectFillUsingOperation, NSTrackingActiveAlways, NSTrackingArea, NSTrackingInVisibleRect,
+                    NSTrackingMouseMoved)
 from Foundation import NSMakeRect, NSObject, NSString
 from PyObjCTools import AppHelper
 
@@ -75,6 +76,8 @@ _carbon.InstallEventHandler.argtypes = [ctypes.c_void_p, EventHandlerProc, ctype
 _carbon.RegisterEventHotKey.restype = ctypes.c_int32
 _carbon.RegisterEventHotKey.argtypes = [ctypes.c_uint32, ctypes.c_uint32, EventHotKeyID, ctypes.c_void_p,
                                         ctypes.c_uint32, ctypes.POINTER(ctypes.c_void_p)]
+_carbon.UnregisterEventHotKey.restype = ctypes.c_int32
+_carbon.UnregisterEventHotKey.argtypes = [ctypes.c_void_p]
 _carbon.GetEventParameter.restype = ctypes.c_int32
 _carbon.GetEventParameter.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32, ctypes.c_void_p,
                                       ctypes.c_ulong, ctypes.c_void_p, ctypes.c_void_p]
@@ -84,6 +87,7 @@ K_PARAM_DIRECT = _fourcc("----")
 K_TYPE_HOTKEY_ID = _fourcc("hkid")
 CARBON_SHIFT, CARBON_CONTROL = 0x0200, 0x1000
 HOTKEY_SIGNATURE = _fourcc("WRen")
+HOTKEY_ESC, KEY_ESC = 99, 53   # plain Esc, registered only while calibrating (works even if we never get focus)
 
 
 @EventHandlerProc
@@ -275,6 +279,8 @@ class Overlay:
         cap.setReleasedWhenClosed_(False)
         cap.setAcceptsMouseMovedEvents_(True)
         cap_view = CaptureView.alloc().initWithFrame_(NSMakeRect(0, 0, self.sw, self.sh))
+        cap_view.addTrackingArea_(NSTrackingArea.alloc().initWithRect_options_owner_userInfo_(
+            ((0, 0), (0, 0)), NSTrackingMouseMoved | NSTrackingActiveAlways | NSTrackingInVisibleRect, cap_view, None))
         cap.setContentView_(cap_view)
         cap.setFrame_display_(frame, False)
         cap.orderOut_(None)
@@ -291,6 +297,7 @@ class Overlay:
         if img:
             hi = NSImage.alloc().initWithContentsOfFile_(resource_path(os.path.join("icons", "menubar-template@2x.png")))
             for rep_ in (hi.representations() if hi else []):
+                rep_.setSize_((18, 18))  # the PNGs carry no DPI, so say the 36px rep is the 2x one
                 img.addRepresentation_(rep_)  # sharp on Retina
             img.setSize_((18, 18))
             img.setTemplate_(True)  # macOS tints it for light/dark menu bars
@@ -339,7 +346,10 @@ class Overlay:
 
     # ---- events (main thread) --------------------------------------------------------
     def _hotkey(self, hid):
-        if hid == 1:
+        if hid == HOTKEY_ESC:
+            if self.cal is not None:
+                self._cal_end()
+        elif hid == 1:
             self.toggle("infloww")
         elif hid == 5:
             self.toggle("mobile")
@@ -401,7 +411,12 @@ class Overlay:
     def _cal_start(self):
         if self.cal is not None:
             return
-        self.cal = {"p1": None, "mouse": (-100, -100)}
+        loc, f = NSEvent.mouseLocation(), self.cap.frame()   # start the crosshair where the pointer is
+        self.cal = {"p1": None, "mouse": (loc.x - f.origin.x, f.origin.y + f.size.height - loc.y)}
+        target, ref = _carbon.GetApplicationEventTarget(), ctypes.c_void_p()
+        if not _carbon.RegisterEventHotKey(KEY_ESC, 0, EventHotKeyID(HOTKEY_SIGNATURE, HOTKEY_ESC), target, 0,
+                                           ctypes.byref(ref)):
+            self._esc_ref = ref
         ra = self._renderer_app()
         if ra:
             ra.hide()
@@ -414,7 +429,12 @@ class Overlay:
         self._async(lambda: self.on_change(self.state()))
 
     def _cal_end(self, box=None):
+        if self.cal is None:  # Esc can arrive twice: as the hotkey and as a key event
+            return
         self.cal = None
+        if getattr(self, "_esc_ref", None):
+            _carbon.UnregisterEventHotKey(self._esc_ref)
+            self._esc_ref = None
         self.cap.orderOut_(None)
         if box:
             with self.lock:
@@ -465,10 +485,11 @@ class Overlay:
                  NSForegroundColorAttributeName: NSColor.whiteColor()}
         ns = NSString.stringWithString_(text)
         size = ns.sizeWithAttributes_(attrs)
-        banner = NSMakeRect((self.sw - size.width - 48) / 2, 28, size.width + 48, 40)
+        top = 60  # below the menu bar, including the notch on newer MacBooks
+        banner = NSMakeRect((self.sw - size.width - 48) / 2, top, size.width + 48, 40)
         NSColor.colorWithCalibratedRed_green_blue_alpha_(0x1C / 255, 0x1C / 255, 0x1F / 255, 1).set()
         NSBezierPath.bezierPathWithRoundedRect_xRadius_yRadius_(banner, 8, 8).fill()
-        ns.drawAtPoint_withAttributes_(((self.sw - size.width) / 2, 28 + (40 - size.height) / 2), attrs)
+        ns.drawAtPoint_withAttributes_(((self.sw - size.width) / 2, top + (40 - size.height) / 2), attrs)
 
     def _renderer_app(self):
         proc = self._proc
