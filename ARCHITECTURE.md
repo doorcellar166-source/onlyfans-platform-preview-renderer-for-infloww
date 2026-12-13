@@ -64,7 +64,7 @@ The platform lists are `WIN_ONLY` / `MAC_ONLY` near the top of `release.sh`; a n
 | `applyUiTheme()` | `applyPaneVars`, `#btnTheme` (top bar, toggles `UI_THEMES` Dark / Light) | `S.uiTheme` → `html[data-theme]`; anything else (the old `blue`) becomes `dark`. CSS `html[data-theme=light]` overrides the palette tokens. The `#btnTheme` click also sets all three `S.paneTheme` values to the app theme |
 | `PANES` (const) | `doRefresh`, `updatePaneChrome`, `layoutPreviews`, `buildPaneHeads`, `updateEyes`, `hostState`, `loadSettings` | Pane order, display name, overlay hotkey and element ids: `card`, `shot`, `strip`, `eye` (`#pgInf/#pgPC/#pgMob`), `tbtn` (appearance), `hbtn` (hide), `g` (prefix of the ruler and guide ids), `txt` |
 | `doRefresh()` (via `refresh()` rAF) | any model or settings change | `PANES`, `S.panes`, `splitLines`, `renderPane`, `visualLines`, `layoutPreviews`; calls `saveSettingsSoon`. Compares **visible panes only**: hidden panes are `display:none` and can't be measured. A line whose row count differs gets `.diff` (amber icon flag via `.ln.diff::after`, no numbers) and a tooltip |
-| `visualLines(div)` | `doRefresh` | `Range.getClientRects`. Only compares rects with each other |
+| `visualLines(div)` | `doRefresh` | `Range.getClientRects`. Only compares rects with each other, so the preview's `transform:scale` does not change the count |
 | `makeHttpHost(token)` | `boot()` (token from `?t=`) | `/api/*` endpoints in `make_handler` |
 | `pollHost()` (every 400ms) | `boot()` | `host.get_state`, calls `hostState` on change. Drops a reply if `_hostSeq` moved while it was in flight (an overlay toggle happened). On failure: `_hostDown`, pill "Desktop app not running" |
 | `window.hostState(st)` | `pollHost`, `setOverlay` (toggle result), boot | `setStatus` (pill: "Overlay on", or "Needs attention" with the old-copy / hotkey-clash text as tooltip), forces `S.previewGuides[key]` on for every overlay that is on, `syncInflowwFromHost`, then `applyPaneVars` (width changed) or `updatePaneChrome` |
@@ -133,7 +133,7 @@ Toolbar `#tbSym` ("Symbols") opens `#symPanel`, docked between `#tb` and `#edWra
 
 ## UI redesign (added 2026-12-13)
 
-Dark and Light app themes, one row of card headers, per-preview appearance, 3-state eye, hide strips, rulers. Previews are drawn at 100%, left-aligned (scale-to-fit was removed after the redesign). The approved mockups were `v4ray-final` (dark) and `v4ray-light`.
+Dark and Light app themes, one row of card headers, per-preview appearance, 3-state eye, hide strips, scale to fit, rulers. The approved mockups were `v4ray-final` (dark) and `v4ray-light`.
 
 **State (`S`)**
 
@@ -147,7 +147,7 @@ Dark and Light app themes, one row of card headers, per-preview appearance, 3-st
 **Markup**
 
 - Top bar: `.brand`, the status pill `#status` (`data-state` = `on` \| `file` \| `warn`, text in `#hostNote`, full sentence in its tooltip), `#updBtn` (hidden; another branch's `showUpdate()` fills it), `#btnCal`, `#btnTheme`. Setting `#hostNote` to class `err` directly also turns the dot amber.
-- Each preview: `section.card` → `header.chead` → `.shotWrap` (sized to the stage by `layoutPreviews`, rounded clip) → `.shot.dark|.light` (100% stage) → `.ruler`, `.pvBody` (bubble, `.txtbox`, `.txt`), three `.gd` guide lines. After each card comes its `button.strip`.
+- Each preview: `section.card` → `header.chead` → `.shotWrap` (scaled size, rounded clip) → `.shot.dark|.light` (true-size stage, `transform:scale(--z)`) → `.ruler`, `.pvBody` (bubble, `.txtbox`, `.txt`), three `.gd` guide lines. After each card comes its `button.strip`.
 - Appearance changes colours only (`.shot.dark` / `.shot.light` variables). Sizes, widths, padding and line heights are shared, so wrapping is identical. The phone frame border (`--pb`) differs, but it is outside the text-width maths (`--dw` is the screen width).
 
 **Functions**
@@ -163,12 +163,12 @@ Dark and Light app themes, one row of card headers, per-preview appearance, 3-st
 | `cycleEye(key)` | eye buttons | 1 → 2 → 3 → 1 with the host; 1 ↔ 3 in file mode or when the host is down |
 | `setOverlay(key, on, then)` | `cycleEye`, `togglePreviewGuides` | `host.toggle(key)` → `window.hostState`; bumps `_hostSeq` |
 | `setPreviewGuides(key, on)` / `togglePreviewGuides(key)` | `cycleEye`, Alt+1 / Alt+3 / Alt+2 | Turning the guides off while that overlay is on also turns the overlay off, because an overlay that is on forces its preview guides on |
-| `layoutPreviews()` | `updatePaneChrome`, `doRefresh`, `pvResizeObserver`, Manrope load | Sizes each visible `.shotWrap` to its stage, then sets `--x0` (text box left edge), `--w`, `--gb` (guide bottom) and the three guide positions. No scaling: `#pv` scrolls when the previews don't fit |
+| `layoutPreviews()` | `updatePaneChrome`, `doRefresh`, `pvResizeObserver`, Manrope load | One scale `z` for all visible previews so the cards fill `#pv`'s width (never above the scale at which the tallest still fits, unless that is under 100%; limits `Z_MIN`..`Z_MAX`). Sets `--z`, the transform and `.shotWrap` size, then `--x0` (text box left edge), `--w`, `--gb` (guide bottom) and the three guide positions, snapped to whole screen pixels |
 | `pvResizeObserver` | observes `#pv` (border box) from `bindUi` | `layoutPreviews` |
 | `buildRuler(p, w, z)` | `layoutPreviews` | Labels every 100px from the text's left edge, and the width flag (`342 px`) at its right edge. Ticks are a CSS gradient on `.ruler` (10px and 50px) |
 | `LEVEL_SHORT`, `SWATCH_LABEL` | `buildToolbar` | Size buttons `XS…XL`; swatch tooltips. Swatch colours are CSS classes `.sw-def/.sw-grey/.sw-blue` |
 
-- **Never scale or `zoom` the previews.** Zoom re-lays out the text and changes the wrapping, and a scaled stage no longer matches the platform's pixels.
+- **Never use CSS `zoom` on the previews.** It re-lays out the text and changes the wrapping. `--px` (`1px / z`) keeps guides, ticks and hairlines one screen pixel wide at any scale.
 - **Font:** `--ui` is Manrope (embedded in `roboto.css`). `--font` must stay exactly `Roboto, sans-serif`.
 - **New preview pane:** add a `PANES` entry, the card + strip markup with matching ids, and `--g` / appearance variables for its `.shot`.
 
