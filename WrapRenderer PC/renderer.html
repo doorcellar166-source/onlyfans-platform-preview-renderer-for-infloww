@@ -24,8 +24,8 @@
   --tagMbg:rgba(61,214,140,.14); --tagMtx:#3DD68C; --tagUbg:rgba(245,185,66,.16); --tagUtx:#F5B942;
   --font: Roboto, sans-serif;  /* same as OnlyFans web: symbol fallback depends on this exact list, do not add fonts */
   --ui: "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
-  /* old names, still used by rules further down */
-  --panel:var(--solid); --panel2:var(--s2); --line:var(--bd); --hover:var(--bdS); --onBg:var(--s3); --onTx:var(--tx); --onSub:var(--mut); --deep:var(--solid); --thumbH:var(--dim);
+  /* message editor and border previews: they follow the app theme the way the previews follow their own appearance */
+  --edBg:#242529; --edBd:rgba(255,255,255,.06); --edDef:#F6F7F8; --edGrey:#8A96A3; --edBlue:#45ADED; --edPh:#6E6E76;
   color-scheme:dark;
 }
 html[data-theme=light]{
@@ -39,6 +39,7 @@ html[data-theme=light]{
   --priSh:inset 0 1px 0 rgba(255,255,255,.14),0 8px 20px -10px rgba(0,0,0,.45);
   --red:#E5383B; --green:#12A15F; --cyan:#0A93CF; --warnTx:#8A5A00; --ok:#12A15F; --danger:#D92D30;
   --tagMbg:rgba(18,161,95,.14); --tagMtx:#0B7A47; --tagUbg:rgba(245,185,66,.28); --tagUtx:#7A4E00;
+  --edBg:#F7F7F8; --edBd:rgba(0,0,0,.08); --edDef:#17181B; --edBlue:#4DACEA; --edPh:#8E8F96;
   color-scheme:light;
 }
 *{box-sizing:border-box}
@@ -111,64 +112,80 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 .pt.light svg{transform:scaleX(-1)}
 
 /* ---------- editor ---------- */
-#tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
-.grp{display:flex;border:1px solid var(--line);border-radius:7px;overflow:hidden}
-.grp button{border:0;border-radius:0;border-right:1px solid var(--line);padding:5px 9px;background:var(--panel2)}
-.grp button:last-child{border-right:0}
-.grp button.on{background:var(--onBg);color:var(--onTx)}
-#tbFont{background:var(--panel2);border:1px solid var(--line);border-radius:7px;padding:4px 6px;max-width:210px}
+#tb{display:flex;flex-direction:column;gap:6px;padding:2px 12px 12px}
+.tbRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+#tbFont{height:32px;flex:1;min-width:120px;padding:0 32px 0 12px;border-radius:10px;-webkit-appearance:none;appearance:none;cursor:pointer;
+  background:var(--field) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%238A8A92' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 10px center/13px 13px}
+#tbFont:hover{background-color:var(--fieldH)}
+#tb .seg button{padding:0 9px}
+#tbB{font-weight:700;color:var(--tx)}
+#tbI{font-style:italic;font-family:Georgia,serif;color:var(--tx)}
+/* colour swatches: bare circles, the selected one ringed. The default swatch is the editor's default text colour (dark in the light theme). */
+.sws{display:flex;align-items:center;gap:2px;padding:0 4px 0 2px}
+.swb{width:26px;padding:0;justify-content:center}
+.swb:hover,.swb.on{background:transparent;box-shadow:none}
+.sw{width:14px;height:14px;border-radius:50%}
+.sw-def{background:var(--edDef)} .sw-grey{background:var(--edGrey)} .sw-blue{background:var(--edBlue)}
+.swb.on .sw{outline:1.5px solid var(--tx);outline-offset:2px}
 
-/* ---------- symbols panel (toolbar "✦ Symbols") ---------- */
-#symPanel{display:flex;flex-direction:column;height:260px;min-height:150px;max-height:70vh;resize:vertical;overflow:hidden;border-bottom:1px solid var(--line);background:var(--panel)}
+/* ---------- symbols panel (toolbar "Symbols") ---------- */
+#symPanel{display:flex;flex-direction:column;flex:none;height:260px;min-height:150px;max-height:70vh;resize:vertical;overflow:hidden;margin:0 12px 8px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
 #symPanel[hidden]{display:none}
-#symHead{display:flex;align-items:center;gap:4px;padding:0 6px 0 10px;border-bottom:1px solid var(--line)}
-#symHead [role=tab]{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:8px 12px 6px;color:var(--mut);font-weight:600}
+#symHead{display:flex;align-items:center;gap:2px;padding:0 4px 0 8px;border-bottom:1px solid var(--bd);flex:none}
+#symHead [role=tab]{height:36px;background:none;box-shadow:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 10px;color:var(--mut);font-weight:600}
 #symHead [role=tab]:hover{color:var(--tx)}
 #symHead [role=tab][aria-selected=true]{color:var(--tx);border-bottom-color:var(--acc)}
-#symHead .sp{flex:1}
-#symHead .meta{color:var(--mut);font-size:12px;margin-right:6px}
-#symClose{background:none;border:0;color:var(--mut);font-size:15px;min-width:32px;min-height:32px;padding:4px 8px}
+#symHead .meta{color:var(--dim);font-size:12px;margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#symClose{width:28px;height:28px;padding:0;justify-content:center;color:var(--mut);font-size:13px}
 #symClose:hover{color:var(--tx)}
 #symBody{display:flex;flex:1;min-height:0}
-#symCats{width:132px;flex:none;overflow:auto;border-right:1px solid var(--line);padding:6px}
-.symCat{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;text-align:left;border:0;background:none;padding:6px 8px;border-radius:6px}
-.symCat .n{color:var(--mut);font-size:11px}
-.symCat:hover{background:var(--panel2)}
-.symCat.on{background:var(--onBg);color:var(--onTx)}
-.symCat.on .n{color:var(--onSub)}
-#symMain{flex:1;overflow:auto;padding:10px}
-.symGrid{display:flex;flex-wrap:wrap;gap:6px}
-.symItem{min-width:40px;height:40px;padding:0 10px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:var(--tx);border-color:var(--hover)}
-.symItem:hover{border-color:var(--acc);background:var(--onBg)}
+#symCats{width:128px;flex:none;overflow:auto;border-right:1px solid var(--bd);padding:6px}
+.symCat{display:flex;justify-content:space-between;gap:6px;width:100%;height:28px;padding:0 8px;border-radius:7px;color:var(--mut);font-size:12.5px;overflow:hidden}
+.symCat .n{color:var(--dim);font-size:11px}
+.symCat:hover{color:var(--tx)}
+.symCat.on{color:var(--tx);background:var(--segOn);box-shadow:var(--segOnSh)}
+#symMain{flex:1;overflow:auto;padding:10px;min-width:0}
+.symGrid{display:flex;flex-wrap:wrap;gap:5px}
+.symItem{min-width:38px;height:38px;padding:0 9px;justify-content:center;border-radius:9px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:var(--tx);background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+.symItem:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--bdS)}
 .symItem:active{transform:scale(.94)}
 #symPanel button:focus-visible,#symPanel input:focus-visible,#tbSym:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+#symCats::-webkit-scrollbar,#symMain::-webkit-scrollbar,#edWrap::-webkit-scrollbar,.drawer .body::-webkit-scrollbar,.bdIns::-webkit-scrollbar{width:10px;height:10px}
+#symCats::-webkit-scrollbar-thumb,#symMain::-webkit-scrollbar-thumb,#edWrap::-webkit-scrollbar-thumb,.drawer .body::-webkit-scrollbar-thumb,.bdIns::-webkit-scrollbar-thumb{background:var(--bdS);border-radius:5px;border:2px solid transparent;background-clip:padding-box}
 .bdBar{display:flex;gap:6px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.bdBar .sp{flex:1}
-button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
+.bdBar button:not(.pri){background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+.bdBar button:not(.pri):hover{background:var(--s3)}
+/* primary button: Copy for Infloww, Save selection as border */
+button.pri{background:var(--acc);color:var(--accTx);font-weight:600;box-shadow:var(--priSh)}
+button.pri:hover{background:var(--acc);opacity:.9}
 .bdList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:8px}
-.bdCard{min-width:0;border:1px solid var(--line);border-radius:8px;background:var(--panel2);display:flex;flex-direction:column;overflow:hidden}
-.bdIns{border:0;border-radius:0;background:#1C2832;padding:10px 12px;text-align:left;min-height:56px;flex:1;overflow-x:auto;min-width:0}
-.bdIns:hover{background:#17344A}
+.bdCard{min-width:0;border:1px solid var(--bd);border-radius:10px;background:var(--s2);display:flex;flex-direction:column;overflow:hidden}
+.bdIns{display:block;height:auto;border:0;border-radius:0;background:var(--edBg);padding:10px 12px;text-align:left;min-height:56px;flex:1;overflow-x:auto;min-width:0}
+.bdIns:hover{background:var(--edBg);box-shadow:inset 0 0 0 2px var(--bdS)}
 /* previews at ~80% so a full-width frame fits a card; sizes keep their proportions */
-.bdPrev{font-family:var(--font);font-size:13px;line-height:19px;white-space:pre;width:max-content;color:#F6F7F8;
-  --xs:10px;--sm:11px;--md:13px;--lg:19px;--xl:26px;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED}
+.bdPrev{font-family:var(--font);font-size:13px;line-height:19px;white-space:pre;width:max-content;color:var(--edDef);
+  --xs:10px;--sm:11px;--md:13px;--lg:19px;--xl:26px;--def:var(--edDef);--grey:var(--edGrey);--blue:var(--edBlue)}
 .bdPrev span{line-height:normal}
-.bdPrev .ph{color:var(--mut);font-style:italic}
-.bdMeta{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-top:1px solid var(--line);min-height:36px}
+.bdPrev .ph{color:var(--edGrey);font-style:italic}
+.bdMeta{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 12px;border-top:1px solid var(--bd);min-height:36px}
 .bdLabel{flex:1;color:var(--mut);font-size:12px}
-.bdName{flex:1;min-width:0;background:transparent;border:1px solid transparent;font-size:12px;padding:4px 6px;margin-left:-7px}
-.bdName:hover,.bdName:focus{border-color:var(--line);background:var(--panel)}
-.bdDel{border:0;background:none;color:var(--mut);padding:5px 9px}
-.bdDel:hover{color:var(--red)}
-.bdDel.arm{color:#fff;background:#7A1F1F}
+.bdName{flex:1;min-width:0;background:transparent !important;box-shadow:none !important;font-size:12px;padding:4px 6px;margin-left:-7px;border-radius:6px}
+.bdName:hover,.bdName:focus{box-shadow:inset 0 0 0 1px var(--bdS) !important}
+.bdDel{height:26px;padding:0 8px;color:var(--mut)}
+.bdDel:hover{color:var(--danger)}
+.bdDel.arm{color:#fff;background:#B3261E}
 .symEmpty,.symNote{color:var(--mut);font-size:12px;margin:0 0 10px;max-width:60ch}
-#edWrap{flex:1;overflow:auto;padding:14px 16px;background:#1C2832}
-#ed{outline:none;min-height:100%;white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:#F6F7F8;caret-color:#fff;
-  --xs:12px;--sm:14px;--md:16px;--lg:24px;--xl:32px;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED}
-#ed:empty::before{content:"Type or paste (Ctrl+V) a message. Formatting from Infloww/OF is kept.";color:#5D6B78}
-#edFoot{display:flex;gap:8px;align-items:center;padding:8px 10px;border-top:1px solid var(--line);flex-wrap:wrap}
-#edFoot .meta{color:var(--mut);font-size:12px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--deep);border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
+#edWrap{flex:1;overflow:auto;margin:0 12px;border-radius:14px;background:var(--edBg);border:1px solid var(--edBd);padding:18px 20px}
+#ed{outline:none;min-height:100%;white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:var(--edDef);caret-color:var(--edDef);
+  --xs:12px;--sm:14px;--md:16px;--lg:24px;--xl:32px;--def:var(--edDef);--grey:var(--edGrey);--blue:var(--edBlue)}
+#ed:empty::before{content:"Type or paste (Ctrl+V) a message. Formatting from Infloww/OF is kept.";color:var(--edPh)}
+#edFoot{display:flex;align-items:center;gap:6px;padding:12px;flex:none}
+#edFoot button{height:34px;border-radius:10px;padding:0 12px}
+#edFoot .ghost{color:var(--mut)}
+#edFoot .ghost:hover{color:var(--tx)}
+#edFoot .pri{padding:0 16px}
+#edFoot .pri svg{stroke-width:1.9}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--solid);border:1px solid var(--bdS);padding:9px 14px;border-radius:10px;font-weight:500;box-shadow:0 14px 34px -14px rgba(0,0,0,.6);opacity:0;transition:opacity .2s;pointer-events:none;z-index:50}
 #toast.show{opacity:1}
 
 /* shared text formatting (editor + previews). Sizes/colours come from CSS vars set per pane */
@@ -207,10 +224,12 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .shot.dark{--page:#161618;--bubble:#242529;--bubbleBd:transparent;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;
   --red:#FF4D4D;--green:#3DD68C;--cyan:#3BC9FF;
   --rulerBg:#121214;--rulerBd:#2A2B30;--tick:#34353B;--tickM:#6B6C72;--rulerN:#6B6C72;--wflagTx:#121214;
+  --flagBg:rgba(245,185,66,.2);--flagBd:rgba(245,185,66,.4);--flagIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23FFC95C' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h13a3 3 0 0 1 0 6H9'/%3E%3Cpath d='m12 10-3 3 3 3'/%3E%3C/svg%3E");
   --stage:#121214;--phoneTx:#F6F7F8;--sep:#2A2B30;--ava:#2A2B30;--frame:#242529;--frameSh:0 0 0 1.5px #34353B;--pb:10px;--pr:54px;--island:0 0 0 1px #2A2B30}
 .shot.light{--page:#FFFFFF;--bubble:#F1F2F4;--bubbleBd:transparent;--def:#17181B;--grey:#8A96A3;--blue:#4DACEA;
   --red:#E5383B;--green:#12A15F;--cyan:#0A93CF;
   --rulerBg:#F3F3F5;--rulerBd:#E1E1E5;--tick:#C6C7CC;--tickM:#85868D;--rulerN:#5F6068;--wflagTx:#fff;
+  --flagBg:rgba(245,185,66,.3);--flagBd:rgba(196,136,16,.6);--flagIcon:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A4E00' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 7h13a3 3 0 0 1 0 6H9'/%3E%3Cpath d='m12 10-3 3 3 3'/%3E%3C/svg%3E");
   --stage:#ECECEF;--phoneTx:#000;--sep:#E5E7EA;--ava:#D3D5D9;--frame:#D9DADF;--frameSh:0 0 0 1px rgba(0,0,0,.10),0 16px 32px -16px rgba(0,0,0,.28);--pb:6px;--pr:50px;--island:none}
 #infShot.light{--page:#F4F6F8;--bubble:#FFFFFF;--bubbleBd:#E3E7EB}
 #infShot{--g:var(--red)} #pcShot{--g:var(--green)} #mobShot{--g:var(--cyan)}
@@ -224,7 +243,9 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .txtbox{position:relative}
 .txt{white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:var(--def)}
 .ln{position:relative}
-.ln.diff::after{content:attr(data-badge);position:absolute;top:2px;font:600 10px/16px var(--ui);color:#1A1200;background:var(--warn);border-radius:4px;padding:0 4px;white-space:nowrap}
+/* mismatch flag: this line wraps into a different number of rows on another visible preview (doRefresh adds .diff). An icon only, no counts. */
+.ln.diff::after{content:"";position:absolute;left:-36px;top:2px;width:24px;height:20px;border-radius:5px;box-shadow:inset 0 0 0 var(--px) var(--flagBd);
+  background:var(--flagBg) var(--flagIcon) center/15px 15px no-repeat}
 /* Ruler under each preview header, in that platform's real pixels: a tick every 10px, a longer one every 50px, a label every 100px.
    0 sits on the text box's left edge (--x0) and the width flag on its right edge (--x0 + --w). Labels come from buildRuler(). */
 .ruler{position:relative;height:var(--rh);background-color:var(--rulerBg);border-top:var(--px) solid var(--rulerBd);border-bottom:var(--px) solid var(--rulerBd);
@@ -240,9 +261,6 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 3px,transparent 3px 8px);opacity:.8}
 .shot.light .gd.c{opacity:1}
 .noguides .gd{display:none}
-#infTxt .ln.diff::after{right:calc(100% + 24px)}
-#pcTxt .ln.diff::after{right:calc(100% + 24px)}
-#mobTxt .ln.diff::after{right:calc(100% + 18px)}
 
 /* phone */
 #phone{border:var(--pb) solid var(--frame);border-radius:var(--pr);overflow:hidden;background:var(--page);position:relative;box-shadow:var(--frameSh);width:calc(var(--dw,402px) + 2*var(--pb))}
@@ -271,21 +289,26 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 @font-face{font-family:WRAndEmoji;src:local("Segoe UI Emoji");unicode-range:U+1F000-1FAFF;size-adjust:84%}
 .txt.android{font-family:WRAndLine,WRAndCorner,WRAndBlank,WRAndEmoji,var(--font)}
 /* ---------- drawers ---------- */
-.drawer{position:fixed;top:0;right:0;width:min(560px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;z-index:40;display:flex;flex-direction:column}
-.drawer.open{transform:none}
-.drawer>header{display:flex;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line);gap:8px}
-.drawer>header b{flex:1;font-size:14px}
-.drawer .body{overflow:auto;padding:14px;flex:1}
-.drawer h3{font-size:12px;text-transform:uppercase;letter-spacing:.6px;color:var(--mut);margin:16px 0 8px}
+.drawer{position:fixed;top:0;right:0;width:min(560px,100%);height:100%;background:var(--solid);border-left:1px solid var(--bd);transform:translateX(100%);transition:transform .2s;z-index:40;display:flex;flex-direction:column}
+.drawer.open{transform:none;box-shadow:-30px 0 60px -30px rgba(0,0,0,.55)}
+.drawer>header{display:flex;align-items:center;height:50px;flex:none;padding:0 12px 0 18px;gap:6px;border-bottom:1px solid var(--bd)}
+.drawer>header b{flex:1;font-size:14px;font-weight:600;letter-spacing:-.01em}
+.drawer button{background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+.drawer button:hover{background:var(--s3)}
+.drawer .body{overflow:auto;padding:16px 18px;flex:1}
+.drawer h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600;margin:22px 0 8px}
 .drawer h3:first-child{margin-top:0}
+.drawer code{font:12px ui-monospace,Consolas,monospace;background:var(--s2);border-radius:4px;padding:1px 4px}
 table.cal{border-collapse:collapse;width:100%}
-table.cal td,table.cal th{padding:4px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.cal td,table.cal th{padding:5px 6px;border-bottom:1px solid var(--bd);text-align:left;white-space:nowrap}
+table.cal input[type=number]{width:52px}
 table.cal th{color:var(--mut);font-weight:500}
-.tag{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:4px}
+.tag{font-size:10.5px;font-weight:500;border-radius:5px;padding:1px 6px;margin-left:5px;white-space:nowrap}
 .tag.m{background:var(--tagMbg);color:var(--tagMtx)} .tag.u{background:var(--tagUbg);color:var(--tagUtx)}
-.row{display:flex;gap:8px;align-items:center;margin:6px 0;flex-wrap:wrap}
+.row{display:flex;gap:8px;align-items:center;margin:7px 0;flex-wrap:wrap}
 .row label{min-width:170px;color:var(--mut)}
 .note{color:var(--mut);font-size:12px;margin:6px 0}
+@media (prefers-reduced-motion:reduce){.drawer,#toast{transition:none}}
 </style>
 </head>
 <body>
@@ -310,20 +333,27 @@ table.cal th{color:var(--mut);font-weight:500}
       </span>
     </header>
     <div id="tb">
-      <select id="tbFont" title="Unicode font: swaps the letters themselves (𝒊𝒏𝒔𝒊𝒅𝒆). Typing matches the font of the nearest letter."></select>
-      <div class="grp" id="tbSize"></div>
-      <div class="grp" id="tbColor"></div>
-      <div class="grp">
-        <button id="tbB" title="Bold (Ctrl+B)"><b>B</b></button>
-        <button id="tbI" title="Italic (Ctrl+I)"><i>I</i></button>
-        <button id="tbX" title="Clear formatting">Tx</button>
-        <button id="tbCentre" title="Centre the selection for the mobile pane (Ctrl+E). Shift+click or Ctrl+Shift+E: centre the selected lines as a block">&#8660; Centre</button>
+      <div class="tbRow">
+        <select id="tbFont" title="Unicode font: swaps the letters themselves (𝒊𝒏𝒔𝒊𝒅𝒆). Typing matches the font of the nearest letter."></select>
+        <div class="seg" id="tbSize"></div>
       </div>
-      <button id="tbSym" aria-expanded="false" aria-controls="symPanel" title="Symbols and saved borders: click one to put it at the cursor">&#10022; Symbols</button>
+      <div class="tbRow">
+        <div class="sws" id="tbColor"></div>
+        <div class="seg">
+          <button id="tbB" title="Bold (Ctrl+B)">B</button>
+          <button id="tbI" title="Italic (Ctrl+I)">I</button>
+          <button id="tbX" title="Clear formatting" aria-label="Clear formatting"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 5h13M12 5l-3 14M4 20 20 4"/></svg></button>
+        </div>
+        <span class="sp"></span>
+        <div class="seg">
+          <button id="tbCentre" title="Centre the selection for the mobile pane (Ctrl+E). Shift+click or Ctrl+Shift+E: centre the selected lines as a block"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6h14M8 12h8M5 18h14"/></svg>Centre</button>
+          <button id="tbSym" aria-expanded="false" aria-controls="symPanel" title="Symbols and saved borders: click one to put it at the cursor"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"/></svg>Symbols</button>
+        </div>
+      </div>
     </div>
     <div id="symPanel" hidden>
       <div id="symHead">
-        <div role="tablist" aria-label="Symbols panel" style="display:flex">
+        <div role="tablist" aria-label="Symbols panel" style="display:flex;flex:none">
           <button type="button" role="tab" id="symTabSym" data-tab="sym" aria-selected="true" aria-controls="symMain">Symbols</button>
           <button type="button" role="tab" id="symTabBd" data-tab="bd" aria-selected="false" aria-controls="symMain" tabindex="-1">Borders</button>
         </div>
@@ -339,9 +369,10 @@ table.cal th{color:var(--mut);font-weight:500}
     </div>
     <div id="edWrap"><div id="ed" contenteditable="true" spellcheck="false"></div></div>
     <div id="edFoot">
-      <button id="btnPaste" title="Paste from clipboard (or just Ctrl+V in the editor)">Paste</button>
-      <button id="btnCopy" title="Copy everything as rich text for Infloww">Copy for Infloww</button>
-      <button id="btnCopyPlain">Copy plain</button>
+      <button class="ghost" id="btnPaste" title="Paste from clipboard (or just Ctrl+V in the editor)"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M8 5H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/></svg>Paste</button>
+      <span class="sp"></span>
+      <button class="ghost" id="btnCopyPlain" title="Copy everything as plain text">Copy plain</button>
+      <button class="pri" id="btnCopy" title="Copy everything as rich text for Infloww"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>Copy for Infloww</button>
     </div>
   </section>
 
@@ -420,6 +451,8 @@ const LEVELS = ['xs','sm','md','lg','xl'];
 const LEVEL_LABEL = {xs:'Smallest', sm:'Small', md:'Medium', lg:'Large', xl:'Largest'};
 const COLORS = ['def','grey','blue'];
 const COLOR_LABEL = {def:'White', grey:'Grey', blue:'Blue'};
+const LEVEL_SHORT = {xs:'XS', sm:'S', md:'M', lg:'L', xl:'XL'};                              // toolbar size buttons
+const SWATCH_LABEL = {def:'Default (white in Infloww)', grey:'Grey', blue:'Blue'};   // toolbar swatch tooltips
 const DEVICES = [
   {id:'ip16pro', name:'iPhone 16 Pro — 402', w:402},
   {id:'ip16',    name:'iPhone 14/15/16 (Pro) — 393', w:393},
@@ -1273,8 +1306,9 @@ function initSymbols(){
    TOOLBAR
    ========================================================================== */
 function buildToolbar(){
-  $('tbSize').innerHTML = LEVELS.map(l=>`<button data-s="${l}" title="${LEVEL_LABEL[l]}">${LEVEL_LABEL[l]}</button>`).join('');
-  $('tbColor').innerHTML = COLORS.map(c=>`<button data-c="${c}"><span class="dot" style="display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;background:${PALETTE.infloww[c]}"></span>${COLOR_LABEL[c]}</button>`).join('');
+  $('tbSize').innerHTML = LEVELS.map(l=>`<button data-s="${l}" title="${LEVEL_LABEL[l]}" aria-label="${LEVEL_LABEL[l]}">${LEVEL_SHORT[l]}</button>`).join('');
+  // Swatch colours come from CSS (.sw-def/.sw-grey/.sw-blue), so they follow the app theme like the editor text does.
+  $('tbColor').innerHTML = COLORS.map(c=>`<button class="swb" data-c="${c}" title="${SWATCH_LABEL[c]}" aria-label="${SWATCH_LABEL[c]}"><span class="sw sw-${c}"></span></button>`).join('');
   document.querySelectorAll('#tb button').forEach(b=>b.addEventListener('mousedown', e=>e.preventDefault()));
   $('tbSize').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) applyFormat('s', b.dataset.s); });
   $('tbColor').addEventListener('click', e=>{ const b=e.target.closest('button'); if(b) applyFormat('c', b.dataset.c); });
@@ -1445,7 +1479,7 @@ function doRefresh(){
   const vis=PANES.filter(p=>S.panes[p.key]).map(p=>{ renderPane($(p.txt), lines); return {...p, els:[...$(p.txt).children], total:0}; });
   for(let k=0;k<lines.length;k++){
     const counts=vis.map(v=>{ const n=visualLines(v.els[k]); v.total+=n; return n; });
-    if(new Set(counts).size>1){ for(const v of vis){ v.els[k].classList.add('diff'); v.els[k].dataset.badge = counts.join('→'); } }  // e.g. Infloww → PC → mobile
+    if(new Set(counts).size>1){ for(const v of vis){ v.els[k].classList.add('diff'); v.els[k].title='Wraps differently on another screen'; } }   // flag icon only: see .ln.diff::after
   }
   layoutPreviews();
   const n=plainText(chars).length; $('edMeta').textContent = n ? `${n} chars` : '';
