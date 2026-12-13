@@ -90,9 +90,25 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 #main{display:grid;grid-template-columns:minmax(360px,1fr) auto;grid-template-rows:minmax(0,1fr);gap:12px;padding:0 12px 12px;flex:1;min-height:0;overflow:hidden}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:18px;overflow:hidden;display:flex;flex-direction:column;min-height:0;
   -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:var(--cardSh)}
-.card>header{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 8px 0 16px;flex-wrap:wrap}
-.card>header b{font-weight:600;font-size:13.5px}
-.card>header .meta{color:var(--mut);font-size:12px}
+/* card headers: Message and the three previews share one 44px row */
+.chead{display:flex;align-items:center;gap:9px;height:44px;padding:0 8px 0 16px;font-weight:600;font-size:13.5px;letter-spacing:-.005em;flex:none;white-space:nowrap}
+.chead h2{font:inherit;margin:0;overflow:hidden;text-overflow:ellipsis}
+.chead .meta{color:var(--dim);font-size:12px;font-weight:400}
+.chead .tools{margin-left:auto;display:flex;align-items:center;gap:0;font-weight:400}
+.chead .tools .mut{color:var(--mut);font-size:13px}
+.chead .dot{background:var(--g)}
+/* segmented control */
+.seg{display:flex;gap:2px;padding:3px;border-radius:10px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+.seg button{height:26px;padding:0 10px;border-radius:7px;color:var(--mut);font-size:12.5px}
+.seg button.on{color:var(--tx);background:var(--segOn);box-shadow:var(--segOnSh)}
+.chead .seg{padding:2px;border-radius:8px;margin-right:4px}
+.chead .seg button{height:22px;padding:0 7px;font-size:12px;font-weight:500;border-radius:6px}
+/* 3-state eye (updateEyes): the on-screen overlay state carries a dot in the platform's guide colour */
+.ov{position:relative}
+.ov.on{color:var(--tx);background:transparent;box-shadow:none}
+.ov.on:hover{background:var(--s3)}
+.ov.on::after{content:"";position:absolute;top:3px;right:3px;width:6px;height:6px;border-radius:50%;background:var(--g);box-shadow:0 0 0 2px var(--solid)}
+.pt.light svg{transform:scaleX(-1)}
 
 /* ---------- editor ---------- */
 #tb{display:flex;gap:6px;flex-wrap:wrap;padding:8px 10px;border-bottom:1px solid var(--line)}
@@ -162,46 +178,67 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 .txt span,#ed span{line-height:normal}
 
 /* ---------- previews ---------- */
-#pv{display:flex;gap:14px;min-height:0;overflow-x:auto;overflow-y:hidden;align-items:flex-start;padding-bottom:6px}
-/* Styling the scrollbar keeps it on screen: macOS otherwise hides it until you scroll */
-#pv::-webkit-scrollbar{height:12px}
-#pv::-webkit-scrollbar-track{background:var(--panel);border-radius:6px}
-#pv::-webkit-scrollbar-thumb{background:var(--hover);border-radius:6px;border:2px solid var(--panel)}
-#pv::-webkit-scrollbar-thumb:hover{background:var(--thumbH)}
-#pv .card{max-height:100%;flex:none}
+#pv{display:flex;gap:12px;min-height:0;overflow:auto;align-items:flex-start}
+#pv::-webkit-scrollbar{height:10px;width:10px}
+#pv::-webkit-scrollbar-track,#pv::-webkit-scrollbar-corner{background:transparent}
+#pv::-webkit-scrollbar-thumb{background:var(--bdS);border-radius:5px}
+#pv::-webkit-scrollbar-thumb:hover{background:var(--dim)}
+#pv .card{flex:none}
 #pv .card[hidden]{display:none}
-.pvBody{overflow:auto;padding:16px;min-height:0;scrollbar-gutter:stable}
+#pv .chead{padding:0 6px 0 12px;gap:7px}
+#pv .chead button.ic{width:25px}
+/* a hidden preview collapses into this strip; click to bring it back. The card itself stays display:none. */
+.strip{flex:none;width:36px;height:auto;padding:14px 0;flex-direction:column;gap:10px;border-radius:14px;background:var(--s1);border:1px solid var(--bd);box-shadow:var(--cardSh);
+  -webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);color:var(--mut);font-weight:600;font-size:12.5px}
+.strip:hover{color:var(--tx);background:var(--s1);border-color:var(--bdS)}
+.strip[hidden]{display:none}
+.strip .dot{background:var(--g)}
+.strip .vname{writing-mode:vertical-rl}
+
+/* The stage is inset into the card like a screen. Everything inside .shot is drawn in the platform's own pixels.
+   .shot.dark / .shot.light = that preview's appearance (S.paneTheme): colours only, never sizes, so wrapping is the same in both. */
+.shotWrap{position:relative;margin:0 6px 6px;border-radius:12px;overflow:hidden}
+.shotWrap::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:none;z-index:3}
+.shotWrap:has(.shot.light)::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.09)}
+.shot{position:relative;background:var(--page);color:var(--def)}
+.shot.dark{--page:#161618;--bubble:#242529;--bubbleBd:transparent;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;
+  --red:#FF4D4D;--green:#3DD68C;--cyan:#3BC9FF;
+  --stage:#121214;--phoneTx:#F6F7F8;--sep:#2A2B30;--ava:#2A2B30;--frame:#242529;--frameSh:0 0 0 1.5px #34353B;--pb:10px;--pr:54px;--island:0 0 0 1px #2A2B30}
+.shot.light{--page:#FFFFFF;--bubble:#F1F2F4;--bubbleBd:transparent;--def:#17181B;--grey:#8A96A3;--blue:#4DACEA;
+  --red:#E5383B;--green:#12A15F;--cyan:#0A93CF;
+  --stage:#ECECEF;--phoneTx:#000;--sep:#E5E7EA;--ava:#D3D5D9;--frame:#D9DADF;--frameSh:0 0 0 1px rgba(0,0,0,.10),0 16px 32px -16px rgba(0,0,0,.28);--pb:6px;--pr:50px;--island:none}
+#infShot.light{--page:#F4F6F8;--bubble:#FFFFFF;--bubbleBd:#E3E7EB}
+#infShot{--g:var(--red)} #pcShot{--g:var(--green)} #mobShot{--g:var(--cyan)}
+#mobShot{background:var(--stage)}
+.pvBody{padding:30px 32px 36px}
+#infShot .pvBody{padding-left:56px}
+#mobShot .pvBody{padding:22px 36px 26px}
+.bubble{background:var(--bubble);box-shadow:inset 0 0 0 1px var(--bubbleBd);display:inline-block;vertical-align:top}
+#infBubble{padding:18px;border-radius:8px}
+#pcBubble{padding:12px;border-radius:12px}
 .txtbox{position:relative}
-.txt{white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px}
+.txt{white-space:pre-wrap;overflow-wrap:break-word;font-family:var(--font);font-size:16px;line-height:24px;color:var(--def)}
 .ln{position:relative}
 .ln.diff::after{content:attr(data-badge);position:absolute;top:2px;font:600 10px/16px var(--ui);color:#1A1200;background:var(--warn);border-radius:4px;padding:0 4px;white-space:nowrap}
-.gd{position:absolute;top:-6px;bottom:-6px;width:1px;pointer-events:none;z-index:2}
+.gd{position:absolute;top:-6px;bottom:-6px;width:1px;pointer-events:none;z-index:2;color:var(--g)}
 .gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 2px,transparent 2px 7px)}
 .gd:not(.c){background:currentColor}
 .noguides .gd{display:none}
-
-/* Infloww pane */
-#infCard .pvBody{background:#16202A}
-#infBubble{background:#1C2832;padding:18px;border-radius:8px;display:inline-block}
-#infTxt{--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;color:var(--def)}
-#infBox .gd{color:var(--red)}
 #infTxt .ln.diff::after{right:calc(100% + 24px)}
-#infCard .pvBody{padding-left:56px}
-
-/* PC pane (OnlyFans web chat, dark). Colours sampled from a real screenshot: page #161618, bubble #242529. */
-#pcCard .pvBody{background:#161618;padding-left:56px}
-#pcBubble{background:#242529;padding:12px;border-radius:12px;display:inline-block}
-#pcTxt{--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;color:var(--def)}
-#pcBox .gd{color:var(--green)}
 #pcTxt .ln.diff::after{right:calc(100% + 24px)}
+#mobTxt .ln.diff::after{right:calc(100% + 18px)}
 
-/* iPhone pane */
-#phone{border:10px solid #050708;border-radius:46px;overflow:hidden;background:var(--page);position:relative;box-shadow:0 0 0 1px #2A3540}
-#phone .bar{height:44px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 26px 6px;font:600 14px var(--ui);color:var(--phoneTx)}
-#phone .chatHead{height:52px;border-bottom:1px solid var(--sep);display:flex;align-items:center;padding:0 16px;font:600 17px var(--font);color:var(--phoneTx)}
-#phoneScroll{padding:12px 0 28px}
-#mobBubble{background:var(--bubble);border-radius:12px;padding:12px;margin-left:15%}
-#mobTxt{color:var(--def)}
+/* phone */
+#phone{border:var(--pb) solid var(--frame);border-radius:var(--pr);overflow:hidden;background:var(--page);position:relative;box-shadow:var(--frameSh);width:calc(var(--dw,402px) + 2*var(--pb))}
+#phone .bar{height:50px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 32px 6px;font:600 15px var(--ui);color:var(--phoneTx)}
+#phone .island{width:96px;height:28px;background:#000;border-radius:14px;margin-bottom:-2px;box-shadow:var(--island)}
+#phone .sig{display:flex;align-items:center;gap:6px}
+#phone .sig i{display:block;width:24px;height:12px;border-radius:4px;background:var(--phoneTx)}
+#phone .chatHead{height:54px;border-bottom:1px solid var(--sep);display:flex;align-items:center;gap:10px;padding:0 16px;font:600 17px var(--font);color:var(--phoneTx)}
+#phone .ava{width:30px;height:30px;border-radius:50%;background:var(--ava)}
+#phoneScroll{padding:14px 0 30px}
+#mobBubble{background:var(--bubble);border-radius:14px;padding:12px;margin-left:15%}
+#phone .home{width:136px;height:5px;border-radius:3px;background:var(--phoneTx);margin:0 auto 8px}
 /* iPhone symbol widths, measured from an iPhone 16 Pro screenshot: box/block characters are a full 1em.
    Windows fallback fonts give 8-11px, so without this the phone pane wraps bracket lines too late. Toggled by applyPaneVars(). */
 @font-face{font-family:WRiOSBox;src:local("Yu Gothic"),local("Yu Gothic Regular"),local("YuGothic-Regular"),local("Hiragino Sans"),local("HiraginoSans-W3");unicode-range:U+2500-259F}
@@ -217,11 +254,6 @@ button.pri{background:var(--onBg);border-color:var(--acc);color:var(--onTx)}
 @font-face{font-family:WRAndBlank;src:local("Segoe UI Symbol");unicode-range:U+2800;size-adjust:108%}
 @font-face{font-family:WRAndEmoji;src:local("Segoe UI Emoji");unicode-range:U+1F000-1FAFF;size-adjust:84%}
 .txt.android{font-family:WRAndLine,WRAndCorner,WRAndBlank,WRAndEmoji,var(--font)}
-#mobBox .gd{color:var(--cyan)}
-#mobTxt .ln.diff::after{right:calc(100% + 18px)}
-#phone.light{--page:#FFFFFF;--bubble:#F1F2F4;--def:#17181B;--grey:#8A96A3;--blue:#4DACEA;--phoneTx:#000;--sep:#E5E7EA}
-#phone.dark{--page:#0B0F13;--bubble:#1C2832;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;--phoneTx:#fff;--sep:#1F2A33}
-
 /* ---------- drawers ---------- */
 .drawer{position:fixed;top:0;right:0;width:min(560px,100%);height:100%;background:var(--panel);border-left:1px solid var(--line);transform:translateX(100%);transition:transform .2s;z-index:40;display:flex;flex-direction:column}
 .drawer.open{transform:none}
@@ -254,8 +286,12 @@ table.cal th{color:var(--mut);font-weight:500}
 <div id="main">
   <!-- ===== editor ===== -->
   <section class="card" id="edCard">
-    <header><b>Message</b><span class="meta" id="edMeta"></span><span class="sp"></span>
-      <button id="btnClear">Clear</button>
+    <header class="chead"><h2>Message</h2><span class="meta" id="edMeta"></span>
+      <span class="tools">
+        <button class="ic" id="btnUndo" title="Undo (Ctrl+Z)" aria-label="Undo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></svg></button>
+        <button class="ic" id="btnRedo" title="Redo (Ctrl+Y)" aria-label="Redo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9a5 5 0 0 0 0 10h3"/></svg></button>
+        <button class="mut" id="btnClear">Clear</button>
+      </span>
     </header>
     <div id="tb">
       <select id="tbFont" title="Unicode font: swaps the letters themselves (𝒊𝒏𝒔𝒊𝒅𝒆). Typing matches the font of the nearest letter."></select>
@@ -294,50 +330,55 @@ table.cal th{color:var(--mut);font-weight:500}
   </section>
 
   <!-- ===== previews ===== -->
+  <!-- Header buttons (appearance, eye, hide) are added to each .tools by buildPaneHeads(). -->
   <div id="pv">
-    <section class="card" id="infCard">
-      <header><b>Infloww</b><span class="sp"></span>
-        <button id="pgInf" class="on" title="Alt+1">Guides</button>
-      </header>
-      <div class="pvBody">
-        <div id="infBubble"><div class="txtbox" id="infBox">
-          <div class="gd" style="left:0"></div><div class="gd c" id="infC"></div><div class="gd" id="infR"></div>
-          <div class="txt" id="infTxt"></div>
-        </div></div>
-      </div>
+    <section class="card" id="infCard" style="--g:var(--red)">
+      <header class="chead"><span class="dot"></span><h2>Infloww</h2><span class="tools"></span></header>
+      <div class="shotWrap"><div class="shot dark" id="infShot">
+        <div class="pvBody">
+          <div class="bubble" id="infBubble"><div class="txtbox" id="infBox">
+            <div class="gd" style="left:0"></div><div class="gd c" id="infC"></div><div class="gd" id="infR"></div>
+            <div class="txt" id="infTxt"></div>
+          </div></div>
+        </div>
+      </div></div>
     </section>
+    <button class="strip" id="infStrip" style="--g:var(--red)" title="Show the Infloww preview" hidden><span class="dot"></span><span class="vname">Infloww</span></button>
 
-    <section class="card" id="pcCard">
-      <header><b>PC</b><span class="sp"></span>
-        <button id="pgPC" class="on" title="Alt+3">Guides</button>
-      </header>
-      <div class="pvBody">
-        <div id="pcBubble"><div class="txtbox" id="pcBox">
-          <div class="gd" style="left:0"></div><div class="gd c" id="pcC"></div><div class="gd" id="pcR"></div>
-          <div class="txt" id="pcTxt"></div>
-        </div></div>
-      </div>
+    <section class="card" id="pcCard" style="--g:var(--green)">
+      <header class="chead"><span class="dot"></span><h2>PC</h2><span class="tools"></span></header>
+      <div class="shotWrap"><div class="shot dark" id="pcShot">
+        <div class="pvBody">
+          <div class="bubble" id="pcBubble"><div class="txtbox" id="pcBox">
+            <div class="gd" style="left:0"></div><div class="gd c" id="pcC"></div><div class="gd" id="pcR"></div>
+            <div class="txt" id="pcTxt"></div>
+          </div></div>
+        </div>
+      </div></div>
     </section>
+    <button class="strip" id="pcStrip" style="--g:var(--green)" title="Show the PC preview" hidden><span class="dot"></span><span class="vname">PC</span></button>
 
-    <section class="card" id="mobCard">
-      <header><b id="mobTitle">iPhone</b><span class="sp"></span>
-        <button id="mobOS" title="Switch the phone preview between iPhone and Android">iPhone</button>
-        <button id="mobTheme" title="Light / dark mode on the phone">Light</button>
-        <button id="pgMob" class="on" title="Alt+2">Guides</button>
+    <section class="card" id="mobCard" style="--g:var(--cyan)">
+      <header class="chead"><span class="dot"></span><h2 id="mobTitle">Mobile</h2>
+        <span class="tools"><span class="seg" id="mobOS" role="group" aria-label="Phone type"><button data-os="iphone" title="Preview as an iPhone">iPhone</button><button data-os="android" title="Preview as an Android phone">Android</button></span></span>
       </header>
-      <div class="pvBody">
-        <div id="phone" class="light">
-          <div class="bar"><span>2:36</span><span>5G ▮</span></div>
-          <div class="chatHead">Creator</div>
-          <div id="phoneScroll">
-            <div id="mobBubble"><div class="txtbox" id="mobBox">
-              <div class="gd" style="left:0"></div><div class="gd c" id="mobC"></div><div class="gd" id="mobR"></div>
-              <div class="txt" id="mobTxt"></div>
-            </div></div>
+      <div class="shotWrap"><div class="shot dark" id="mobShot">
+        <div class="pvBody">
+          <div id="phone">
+            <div class="bar"><span>2:36</span><span class="island"></span><span class="sig">5G<i></i></span></div>
+            <div class="chatHead"><span class="ava"></span>Creator</div>
+            <div id="phoneScroll">
+              <div id="mobBubble"><div class="txtbox" id="mobBox">
+                <div class="gd" style="left:0"></div><div class="gd c" id="mobC"></div><div class="gd" id="mobR"></div>
+                <div class="txt" id="mobTxt"></div>
+              </div></div>
+            </div>
+            <div class="home"></div>
           </div>
         </div>
-      </div>
+      </div></div>
     </section>
+    <button class="strip" id="mobStrip" style="--g:var(--cyan)" title="Show the Mobile preview" hidden><span class="dot"></span><span class="vname">Mobile</span></button>
   </div>
 </div>
 
@@ -376,9 +417,9 @@ const PC_LEFT_REF_DEFAULT = 1061, PC_WIDTH_DEFAULT = 390;
 
 // Preview panes in display order. doRefresh(), applyPaneVars() and the card-header buttons all read this.
 const PANES = [
-  {key:'infloww', card:'infCard', txt:'infTxt', width:()=>S.inflowwWidth},
-  {key:'pc',      card:'pcCard',  txt:'pcTxt',  width:()=>S.pcWidth},
-  {key:'mobile',  card:'mobCard', txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
+  {key:'infloww', name:'Infloww', card:'infCard', shot:'infShot', strip:'infStrip', eye:'pgInf', tbtn:'ptInf', hbtn:'phInf', hotkey:'Ctrl+Shift+F9',  txt:'infTxt', width:()=>S.inflowwWidth},
+  {key:'pc',      name:'PC',      card:'pcCard',  shot:'pcShot',  strip:'pcStrip',  eye:'pgPC',  tbtn:'ptPC',  hbtn:'phPC',  hotkey:'Ctrl+Shift+F12', txt:'pcTxt',  width:()=>S.pcWidth},
+  {key:'mobile',  name:'Mobile',  card:'mobCard', shot:'mobShot', strip:'mobStrip', eye:'pgMob', tbtn:'ptMob', hbtn:'phMob', hotkey:'Ctrl+Shift+F7',  txt:'mobTxt', width:()=>mobileTextWidth().toFixed(1)},
 ];
 
 const DEFAULTS = {
@@ -396,12 +437,12 @@ const DEFAULTS = {
   linkOverlay: true,
   device: 'ip16pro', lastIphone: 'ip16pro', customW: 402,
   bubblePct: 70, bubblePad: 12,
-  mobileTheme: 'light',
+  paneTheme: { infloww:'dark', pc:'dark', mobile:'dark' },   // each preview's appearance: dark | light. The app theme sets all three; each card's toggle overrides its own
   uiTheme: 'dark',           // app theme: dark | light (top-bar theme button)
   exportBreaks: 'br',        // 'br' | 'p'
   exportInlineStyles: true,
   learned: { size:{}, color:{} }, // class tokens seen in pasted HTML, reused on export
-  previewGuides: { infloww:true, mobile:true, pc:true },
+  previewGuides: { infloww:true, mobile:true, pc:true },   // guide lines inside each preview (the eye button; Alt+1/3/2)
   panes: { infloww:true, pc:true, mobile:true },   // which preview panes are shown; hidden ones drop out of the wrap comparison
   draft: null,
   symRecent: [], symCat: null, bdCat: null,   // symbols panel: recently used, last category per tab
@@ -1255,17 +1296,77 @@ function applyPaneVars(){
   $('infBox').style.width=iw+'px'; $('infR').style.left=iw+'px'; $('infC').style.left=Math.floor(iw/2)+'px';
   $('pcBox').style.width=pw+'px'; $('pcR').style.left=pw+'px'; $('pcC').style.left=Math.floor(pw/2)+'px';
   $('pcBubble').style.padding=S.bubblePadPC+'px';
-  $('pcBox').classList.toggle('noguides', !S.previewGuides.pc); $('pgPC').classList.toggle('on', S.previewGuides.pc);
   $('mobBox').style.width=mw+'px'; $('mobR').style.left=mw+'px'; $('mobC').style.left=Math.floor(mw/2)+'px';
-  $('phone').style.width=(dw+20)+'px';
+  $('phone').style.setProperty('--dw', dw+'px');   // CSS adds the frame border, which differs between appearances
   $('mobBubble').style.width=(mw+2*S.bubblePad)+'px'; $('mobBubble').style.padding=S.bubblePad+'px';
-  $('mobTxt').classList.toggle('ios', S.device.startsWith('ip')); $('mobTxt').classList.toggle('android', S.device==='android'); $('mobOS').textContent = S.device==='android'?'Android':'iPhone'; $('phone').className=S.mobileTheme; $('mobTheme').textContent = S.mobileTheme==='light'?'Light':'Dark';
-  $('infBox').classList.toggle('noguides', !S.previewGuides.infloww); $('pgInf').classList.toggle('on', S.previewGuides.infloww);
-  $('mobBox').classList.toggle('noguides', !S.previewGuides.mobile);  $('pgMob').classList.toggle('on', S.previewGuides.mobile);
-  for(const p of PANES) $(p.card).hidden=!S.panes[p.key];
+  $('mobTxt').classList.toggle('ios', S.device.startsWith('ip')); $('mobTxt').classList.toggle('android', S.device==='android');
+  for(const b of $('mobOS').children) b.classList.toggle('on', (b.dataset.os==='android')===(S.device==='android'));
   const dev=DEVICES.find(x=>x.id===S.device)||DEVICES[0];
-  $('mobTitle').textContent = dev.id==='custom' ? `Phone ${dw}` : dev.name.split(' — ')[0];
+  $('mobTitle').title = dev.id==='custom' ? `Phone, ${dw} wide` : dev.name;
+  updatePaneChrome();
   pushRatioToHost(); pushPcToHost();
+}
+/* ---- preview card headers: appearance, 3-state eye, hide ---- */
+const ICON = {
+  appearance:'<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.6 5.1A10.9 10.9 0 0 1 12 5c6.5 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4M6.3 6.3C3.5 8.2 2 12 2 12s3.500 7 10 7a10 10 0 0 0 5.7-1.8"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2M3 3l18 18"/></svg>',
+  hide:'<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16M7 10l2 2-2 2"/></svg>',
+};
+function buildPaneHeads(){                // called once from bindUi
+  for(const p of PANES){
+    $(p.card).querySelector('.tools').insertAdjacentHTML('beforeend',
+      `<button class="ic pt" id="${p.tbtn}">${ICON.appearance}</button><button class="ic ov" id="${p.eye}"></button>` +
+      `<button class="ic" id="${p.hbtn}" title="Hide ${p.name} preview" aria-label="Hide ${p.name} preview">${ICON.hide}</button>`);
+    $(p.tbtn).onclick=()=>{ S.paneTheme[p.key] = S.paneTheme[p.key]==='light' ? 'dark' : 'light'; updatePaneChrome(); saveSettingsSoon(); };
+    $(p.eye).onclick=()=>cycleEye(p.key);
+    $(p.hbtn).onclick=()=>showPane(p.key, false);
+    $(p.strip).onclick=()=>showPane(p.key, true);
+  }
+}
+function showPane(key, on){ S.panes[key]=on; applyPaneVars(); refresh(); }
+// Everything on the preview cards that is not a measurement: appearance, guides on/off, hidden cards and strips, eye buttons.
+function updatePaneChrome(){
+  for(const p of PANES){
+    const shot=$(p.shot), light=S.paneTheme[p.key]==='light';
+    shot.classList.toggle('light', light); shot.classList.toggle('dark', !light);
+    shot.classList.toggle('noguides', !S.previewGuides[p.key]);
+    const t=$(p.tbtn); t.classList.toggle('light', light); t.title=`Preview appearance: ${light?'light':'dark'}`; t.setAttribute('aria-label', t.title);
+    $(p.card).hidden=!S.panes[p.key]; $(p.strip).hidden=!!S.panes[p.key];
+  }
+  updateEyes();
+}
+// Eye button, three states per preview: 1 = guides in the preview only, 2 = preview guides + on-screen overlay, 3 = both off.
+// Preview guides are S.previewGuides[key]; the overlay belongs to the desktop host (hostState[key], host.toggle).
+function hostUp(){ return !!host && !_hostDown; }
+function overlayOn(key){ return !!(hostUp() && hostState && hostState[key]); }
+function eyeState(key){ return overlayOn(key) ? 2 : (S.previewGuides[key] ? 1 : 3); }
+function updateEyes(){
+  for(const p of PANES){
+    const b=$(p.eye), s=eyeState(p.key);
+    const tip = s===2 ? `Guides: in preview and on screen (${p.hotkey}). Click to hide`
+              : s===1 ? (hostUp() ? `Guides: in preview. Click to also show on screen (${p.hotkey})` : 'Guides: in preview. Click to hide (on-screen guides need the desktop app)')
+              : 'Guides: off. Click to show in preview';
+    if(b.dataset.state!==String(s)){ b.dataset.state=s; b.innerHTML = s===3 ? ICON.eyeOff : ICON.eye; b.classList.toggle('on', s===2); }
+    if(b.title!==tip){ b.title=tip; b.setAttribute('aria-label', tip); }
+  }
+}
+function setPreviewGuides(key, on){ S.previewGuides[key]=on; updatePaneChrome(); saveSettingsSoon(); }
+function setOverlay(key, on, then){       // asks the host to switch one on-screen overlay; `then` runs once it is confirmed off
+  if(overlayOn(key)===on || !hostUp()){ if(then) then(); return; }
+  _hostSeq++;
+  host.toggle(key).then(st=>{ _hostSeq++; _lastStateJson=JSON.stringify(st); window.hostState(st); if(then && !st[key]) then(); })
+      .catch(()=>toast('Could not reach the desktop app'));
+}
+function cycleEye(key){                   // 1 → 2 → 3 → 1; without the desktop app only 1 ↔ 3
+  const s=eyeState(key);
+  if(s===1 && hostUp()) setOverlay(key, true);
+  else if(s===2) setOverlay(key, false, ()=>setPreviewGuides(key, false));
+  else setPreviewGuides(key, s===3);
+}
+function togglePreviewGuides(key){        // Alt+1 / Alt+3 / Alt+2. Turning them off also turns that overlay off, since the overlay keeps them on.
+  if(S.previewGuides[key] && overlayOn(key)) setOverlay(key, false, ()=>setPreviewGuides(key, false));
+  else setPreviewGuides(key, !S.previewGuides[key]);
 }
 function renderPane(el, lines){
   el.innerHTML = lines.map((ln,k)=>`<div class="ln" data-i="${k}">${ln.length?runsHTML(ln):'<br>'}</div>`).join('');
@@ -1382,8 +1483,12 @@ window.hostState = function(st){   // called by Python on hotkey/tray changes
   const msgs=[]; if(!('pc' in st)) msgs.push('An older copy of the app is still running, so PC guides will not work. Quit it from the tray / menu bar, then reopen.');
   if(st.hotkeyErrors && st.hotkeyErrors.length) msgs.push('Hotkeys in use elsewhere: '+st.hotkeyErrors.join(', ')+' (close wrap_overlay.exe?)');
   if(msgs.length) setStatus('warn', 'Needs attention', msgs.join(' ')); else setStatus('on', 'Overlay on', 'Desktop app connected: on-screen guides, tray and hotkeys are available.');
+  // An overlay that is on (eye state 2, or a global hotkey) always has its preview guides on too.
+  let forced=false; for(const p of PANES){ if(st[p.key] && !S.previewGuides[p.key]){ S.previewGuides[p.key]=true; forced=true; } }
+  if(forced) saveSettingsSoon();
   const before=S.inflowwWidth; syncInflowwFromHost();
   if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if($('calDrawer').classList.contains('open')) buildCalibration(); }
+  else updatePaneChrome();
 };
 let _saveT=0;
 function saveSettingsSoon(){ clearTimeout(_saveT); _saveT=setTimeout(saveSettings, 500); }
@@ -1397,8 +1502,14 @@ async function loadSettings(){
   let raw=null;
   if(host){ try{ raw=await host.load_settings(); }catch(e){} }
   else { try{ raw=localStorage.getItem('wrapRenderer'); }catch(e){} }
-  if(raw){ try{ S=deepMerge(clone(DEFAULTS), JSON.parse(raw)); S.measured=clone(DEFAULTS.measured); }catch(e){} }
+  let saved=null;
+  if(raw){ try{ saved=JSON.parse(raw); S=deepMerge(clone(DEFAULTS), saved); S.measured=clone(DEFAULTS.measured); }catch(e){} }
   if(S.uiTheme!=='light') S.uiTheme='dark';   // the Blue theme is gone: it and anything unknown become Dark
+  if(!(saved && saved.paneTheme)){            // settings from before per-preview appearance: follow the app theme, keep the old phone setting
+    for(const p of PANES) S.paneTheme[p.key]=S.uiTheme;
+    if(saved && (saved.mobileTheme==='light' || saved.mobileTheme==='dark')) S.paneTheme.mobile=saved.mobileTheme;
+  }
+  delete S.mobileTheme;
   if(Array.isArray(S.draft) && S.draft.length){ chars=S.draft.filter(c=>c && typeof c.t==='string').map(c=>({t:c.t,...pick(c)})); }
 }
 function initHostButtons(){
@@ -1415,19 +1526,21 @@ function bindUi(){
   $('btnCopyPlain').onclick=()=>copyAll(false);
   $('btnPaste').onclick=pasteButton;
   $('btnClear').onclick=()=>{ syncFromDom(); pushHistory(); chars=[]; renderEditor(); refresh(); ed.focus(); };
-  $('pgInf').onclick=()=>{ S.previewGuides.infloww=!S.previewGuides.infloww; applyPaneVars(); saveSettingsSoon(); };
-  $('pgPC').onclick=()=>{ S.previewGuides.pc=!S.previewGuides.pc; applyPaneVars(); saveSettingsSoon(); };
-  $('pgMob').onclick=()=>{ S.previewGuides.mobile=!S.previewGuides.mobile; applyPaneVars(); saveSettingsSoon(); };
-  $('mobOS').onclick=()=>{ if(S.device==='android') S.device=S.lastIphone||'ip16pro'; else { S.lastIphone=S.device; S.device='android'; } applyPaneVars(); refresh(); saveSettingsSoon(); if($('calDrawer').classList.contains('open')) buildCalibration(); };
-  $('mobTheme').onclick=()=>{ S.mobileTheme = S.mobileTheme==='light'?'dark':'light'; applyPaneVars(); saveSettingsSoon(); };
-  $('btnTheme').onclick=()=>{ const i=UI_THEMES.findIndex(x=>x[0]===S.uiTheme); S.uiTheme=UI_THEMES[(i+1)%UI_THEMES.length][0]; applyUiTheme(); saveSettingsSoon(); };
+  $('btnUndo').onclick=()=>{ undo(); ed.focus(); };
+  $('btnRedo').onclick=()=>{ redo(); ed.focus(); };
+  buildPaneHeads();
+  $('mobOS').onclick=e=>{ const b=e.target.closest('button'); if(!b || (b.dataset.os==='android')===(S.device==='android')) return;
+    if(S.device==='android') S.device=S.lastIphone||'ip16pro'; else { S.lastIphone=S.device; S.device='android'; } applyPaneVars(); refresh(); saveSettingsSoon(); if($('calDrawer').classList.contains('open')) buildCalibration(); };
+  $('btnTheme').onclick=()=>{ const i=UI_THEMES.findIndex(x=>x[0]===S.uiTheme); S.uiTheme=UI_THEMES[(i+1)%UI_THEMES.length][0];
+    for(const p of PANES) S.paneTheme[p.key]=S.uiTheme;   // the app theme sets every preview's appearance; each card can then override its own
+    applyUiTheme(); updatePaneChrome(); saveSettingsSoon(); };
   $('btnCal').onclick=()=>{ buildCalibration(); $('calDrawer').classList.add('open'); };
-  $('calReset').onclick=()=>{ const keep={uiTheme:S.uiTheme, learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
+  $('calReset').onclick=()=>{ const keep={uiTheme:S.uiTheme, paneTheme:S.paneTheme, learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.drawer').classList.remove('open'));
   document.addEventListener('keydown', e=>{
-    if(e.altKey && e.key==='1'){ e.preventDefault(); $('pgInf').click(); }
-    if(e.altKey && e.key==='3'){ e.preventDefault(); $('pgPC').click(); }
-    if(e.altKey && e.key==='2'){ e.preventDefault(); $('pgMob').click(); }
+    if(e.altKey && e.key==='1'){ e.preventDefault(); togglePreviewGuides('infloww'); }
+    if(e.altKey && e.key==='3'){ e.preventDefault(); togglePreviewGuides('pc'); }
+    if(e.altKey && e.key==='2'){ e.preventDefault(); togglePreviewGuides('mobile'); }
     if(e.key==='Escape') document.querySelectorAll('.drawer.open').forEach(d=>d.classList.remove('open'));
   });
 }
@@ -1447,12 +1560,14 @@ function makeHttpHost(token){
     load_settings: ()=>call('settings').then(x=>x.text),
   };
 }
-let _lastStateJson='', _hostDown=false;
+let _lastStateJson='', _hostDown=false, _hostSeq=0;   // _hostSeq: bumped around every overlay toggle so a poll already in flight can't undo it
 function pollHost(){            // picks up hotkey/tray changes (Ctrl+Shift+F9/F7/F10/F11)
+  const seq=_hostSeq;
   host.get_state().then(st=>{
-    if(_hostDown){ _hostDown=false; _lastStateJson=''; }   // back again: hostState() below resets the status pill
+    if(seq!==_hostSeq) return;
+    if(_hostDown){ _hostDown=false; _lastStateJson=''; updateEyes(); }   // back again: hostState() below resets the status pill
     const j=JSON.stringify(st); if(j!==_lastStateJson){ _lastStateJson=j; window.hostState(st); }
-  }).catch(()=>{ _hostDown=true; setStatus('warn', 'Desktop app not running', 'Desktop app not running — on-screen guides unavailable (use Start Wrap Renderer).'); });
+  }).catch(()=>{ _hostDown=true; updateEyes(); setStatus('warn', 'Desktop app not running', 'Desktop app not running — on-screen guides unavailable (use Start Wrap Renderer).'); });
 }
 let _booted=false;
 async function boot(){
