@@ -9,7 +9,7 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | `Start Wrap Renderer.bat` | Finds or installs Python, makes the desktop shortcut, launches `wrap_renderer.py` with pythonw | user double-click |
 | `wrap_renderer.py` | Desktop host: localhost server, Edge app window, overlay, tray, hotkeys (stdlib only) | launcher, desktop shortcut |
 | `renderer.html` | Editor, paste/copy, previews, calibration UI (also works standalone in a browser) | served at `/` by `make_handler()` (`STATIC` map) |
-| `roboto.css` | Roboto 400/700 normal + italic as data-URI woff2 | `<link>` in `renderer.html`; served via `STATIC` |
+| `roboto.css` | Roboto 400/700 normal + italic (message text) and Manrope 400–700 (app chrome, one variable woff2, latin subset) as data-URI woff2 | `<link>` in `renderer.html`; served via `STATIC` |
 | `%APPDATA%\WrapRenderer\settings.json` | Calibration, toggles, learned class names, last draft | `POST/GET /api/settings` ← `saveSettings()` / `loadSettings()` in JS |
 | `%APPDATA%\WrapRenderer\running.json` | Port + token of the running copy | `App.serve` writes; `signal_running_instance` reads (second launch → `/api/open`); `App.quit` deletes |
 | `%APPDATA%\WrapRenderer\window-profile\` | Separate Edge profile for the app window | `App.open_window` |
@@ -23,10 +23,10 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | PC guide: same left edge and vertical span as the Infloww guides; text width 390 (1920×1080 ref), absolute, not derived from the Infloww wrap. `pcLeft`/`GUIDE_PC_LEFT_REF` are now unused by the overlay | `GUIDE_PC_WIDTH_DEFAULT` in `wrap_renderer.py` / `wr_common.py` | `PC_WIDTH_DEFAULT` in `renderer.html` (`S.pcWidth`, pushed by `pushPcToHost()`) |
 | Font sizes per level, per platform | `DEFAULTS.sizes` in `renderer.html` | `applyPaneVars()` (CSS vars `--xs…--xl`), `nearestLevel()` (paste mapping uses the **infloww** table), `resolveStyle()` (`<font size>`), `exportHTML()` (inline `font-size`) |
 | Measured/placeholder flags | `DEFAULTS.measured` | `buildCalibration()` tags only. They're always reset from DEFAULTS on load |
-| Colours | CSS vars on `#infTxt`, `#phone.light/.dark`, `#ed`; `PALETTE.infloww` | `exportHTML()` uses `PALETTE.infloww`; toolbar swatches use `PALETTE.infloww` |
+| Colours | Previews: CSS vars on `.shot.dark` / `.shot.light` (plus `#infShot.light`), switched by `S.paneTheme`. Editor, border previews and toolbar swatches: `--edBg/--edDef/--edGrey/--edBlue` on `:root` and `html[data-theme=light]`. Export: `PALETTE.infloww` | `exportHTML()` uses `PALETTE.infloww` only, so copied output is the same in every theme and appearance |
 | Phone text width = `deviceW × (device pct or bubblePct)% − 2 × bubblePad` | `mobileTextWidth()` | `applyPaneVars()`, `pushRatioToHost()` → overlay mobile line |
 | Line height 24px | `DEFAULTS.lineHeight` | `applyPaneVars()` |
-| Hotkey ids/keys (id 7 = Ctrl+Shift+F12, PC guides) | `HOTKEYS` in `wrap_renderer.py` | `Overlay.run()` (register), `Overlay._proc()` (dispatch by id), tray tooltip and menu labels, `#gInf/#gPC/#gMob` labels in `renderer.html`, README |
+| Hotkey ids/keys (id 7 = Ctrl+Shift+F12, PC guides) | `HOTKEYS` in `wrap_renderer.py` | `Overlay.run()` (register), `Overlay._proc()` (dispatch by id), tray tooltip and menu labels, `PANES[].hotkey` in `renderer.html` (eye-button tooltips), README |
 
 ## renderer.html functions
 
@@ -45,15 +45,15 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | `pushHistory` / `undo` / `redo` | `beforeinput`, keydown Ctrl+Z/Y, model ops | `snap`, `restore` |
 | `doPaste(html,text)` | editor `paste` event, `pasteButton` | `walk(collapse:true)`, `S.learned` |
 | `restoreCopiedSpaces(doc)` | `doPaste` | Turns Chrome's bare `<span>&nbsp;</span>` copy marker back into a plain space; other NBSPs stay |
-| `#mobOS` button | user | Switches `S.device` between `android` and `S.lastIphone`; `applyPaneVars()` sets `.ios` / `.android` on `#mobTxt`, which set measured symbol widths |
-| `applyPaneVars()` | boot, calibration change, `hostState`, guide/theme toggles | `applyUiTheme`, `S`, `mobileTextWidth`, `deviceWidth`, `pushRatioToHost` |
-| `applyUiTheme()` | `applyPaneVars`, `#btnTheme` (◐, cycles `UI_THEMES` Dark → Blue → Light) | `S.uiTheme` → `html[data-theme]`; CSS `html[data-theme=blue/light]` overrides the chrome variables only (editor, border previews and preview panes keep platform colours) |
-| `PANES` (const) | `doRefresh`, `applyPaneVars`, `bindUi` | Pane order + element ids. Toggles `S.panes` from the top-bar Previews buttons (`#pvInf/#pvPC/#pvMob`) |
-| `doRefresh()` (via `refresh()` rAF) | any model or settings change | `PANES`, `S.panes`, `splitLines`, `renderPane`, `visualLines`; calls `saveSettingsSoon`. Compares **visible panes only**: hidden panes are `display:none` and can't be measured, so badges shrink to the panes on screen |
-| `visualLines(div)` | `doRefresh` | `Range.getClientRects` |
+| `#mobOS` segment (iPhone / Android, in the Mobile card header) | user | Switches `S.device` between `android` and `S.lastIphone`; `applyPaneVars()` sets `.ios` / `.android` on `#mobTxt`, which set measured symbol widths, and marks the active segment button |
+| `applyPaneVars()` | boot, calibration change, `hostState` (width change), `showPane`, `#mobOS` | `applyUiTheme`, `S`, `mobileTextWidth`, `deviceWidth`, `updatePaneChrome` (which ends in `layoutPreviews`), `pushRatioToHost`, `pushPcToHost`. Sets sizes, text-box widths and the phone's `--dw` |
+| `applyUiTheme()` | `applyPaneVars`, `#btnTheme` (top bar, toggles `UI_THEMES` Dark / Light) | `S.uiTheme` → `html[data-theme]`; anything else (the old `blue`) becomes `dark`. CSS `html[data-theme=light]` overrides the palette tokens. The `#btnTheme` click also sets all three `S.paneTheme` values to the app theme |
+| `PANES` (const) | `doRefresh`, `updatePaneChrome`, `layoutPreviews`, `buildPaneHeads`, `updateEyes`, `hostState`, `loadSettings` | Pane order, display name, overlay hotkey and element ids: `card`, `shot`, `strip`, `eye` (`#pgInf/#pgPC/#pgMob`), `tbtn` (appearance), `hbtn` (hide), `g` (prefix of the ruler and guide ids), `txt` |
+| `doRefresh()` (via `refresh()` rAF) | any model or settings change | `PANES`, `S.panes`, `splitLines`, `renderPane`, `visualLines`, `layoutPreviews`; calls `saveSettingsSoon`. Compares **visible panes only**: hidden panes are `display:none` and can't be measured. A line whose row count differs gets `.diff` (amber icon flag via `.ln.diff::after`, no numbers) and a tooltip |
+| `visualLines(div)` | `doRefresh` | `Range.getClientRects`. Only compares rects with each other, so the preview's `transform:scale` does not change the count |
 | `makeHttpHost(token)` | `boot()` (token from `?t=`) | `/api/*` endpoints in `make_handler` |
-| `pollHost()` (every 400ms) | `boot()` | `host.get_state`, calls `hostState` on change |
-| `window.hostState(st)` | `pollHost`, `#gInf/#gPC/#gMob` click results, boot | `syncInflowwFromHost`, `applyPaneVars` |
+| `pollHost()` (every 400ms) | `boot()` | `host.get_state`, calls `hostState` on change. Drops a reply if `_hostSeq` moved while it was in flight (an overlay toggle happened). On failure: `_hostDown`, pill "Desktop app not running" |
+| `window.hostState(st)` | `pollHost`, `setOverlay` (toggle result), boot | `setStatus` (pill: "Overlay on", or "Needs attention" with the old-copy / hotkey-clash text as tooltip), forces `S.previewGuides[key]` on for every overlay that is on, `syncInflowwFromHost`, then `applyPaneVars` (width changed) or `updatePaneChrome` |
 | `pushRatioToHost()` | `applyPaneVars` | `host.set_mobile_ratio` |
 | `pushPcToHost()` | `applyPaneVars` | `host.set_pc(left,width)` → `POST /api/pc` → `Overlay.set_pc` |
 | `saveSettings` / `loadSettings` | `saveSettingsSoon`, boot | `host.save_settings/load_settings`, or localStorage in browser mode |
@@ -74,7 +74,7 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 
 ## Centre button (added 2026-11-26)
 
-Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E as a block. Code block "CENTRE BUTTON" in `renderer.html`, just above `/* ---- editor events ---- */`.
+Toolbar `#tbCentre` ("Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E as a block. Code block "CENTRE BUTTON" in `renderer.html`, just above `/* ---- editor events ---- */`.
 
 | Function / const | Called by | Depends on |
 |---|---|---|
@@ -92,7 +92,7 @@ Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E
 
 ## Symbols panel (added 2026-12-04)
 
-Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers).
+Toolbar `#tbSym` ("Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers).
 
 | Function / const | Called by | Depends on |
 |---|---|---|
@@ -111,9 +111,50 @@ Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#e
 - **Keyboard:** tabs use Left/Right; the category list and the grid are one Tab stop each (roving `tabindex`), Up/Down in categories, arrows/Home/End in the grid; Esc closes and returns focus. Mouse clicks inside the panel `preventDefault` on mousedown so the editor keeps its cursor.
 - **New symbol category:** add a `[name, [...]]` entry to `SYM_CATS`. **New default border:** add to `DEFAULT_BORDERS`.
 
+## UI redesign (added 2026-12-13)
+
+Dark and Light app themes, one row of card headers, per-preview appearance, 3-state eye, hide strips, scale to fit, rulers. The approved mockups were `v4ray-final` (dark) and `v4ray-light`.
+
+**State (`S`)**
+
+| Key | Meaning |
+|---|---|
+| `uiTheme` | `dark` \| `light`. A saved `blue` is migrated to `dark` in `loadSettings` |
+| `paneTheme` `{infloww, pc, mobile}` | Each preview's appearance, `dark` \| `light`. The app-theme button sets all three; each card's half-circle button overrides its own. Replaces `mobileTheme`, which `loadSettings` migrates into `paneTheme.mobile` and deletes. Kept by calibration reset |
+| `previewGuides[key]` | Guide lines inside the preview (eye states 1 and 2; Alt+1 / Alt+3 / Alt+2) |
+| `panes[key]` | `false` = card hidden (`display:none`) and its `.strip` button shown |
+
+**Markup**
+
+- Top bar: `.brand`, the status pill `#status` (`data-state` = `on` \| `file` \| `warn`, text in `#hostNote`, full sentence in its tooltip), `#updBtn` (hidden; another branch's `showUpdate()` fills it), `#btnCal`, `#btnTheme`. Setting `#hostNote` to class `err` directly also turns the dot amber.
+- Each preview: `section.card` → `header.chead` → `.shotWrap` (scaled size, rounded clip) → `.shot.dark|.light` (true-size stage, `transform:scale(--z)`) → `.ruler`, `.pvBody` (bubble, `.txtbox`, `.txt`), three `.gd` guide lines. After each card comes its `button.strip`.
+- Appearance changes colours only (`.shot.dark` / `.shot.light` variables). Sizes, widths, padding and line heights are shared, so wrapping is identical. The phone frame border (`--pb`) differs, but it is outside the text-width maths (`--dw` is the screen width).
+
+**Functions**
+
+| Function / const | Called by | Depends on |
+|---|---|---|
+| `setStatus(state, text, tip)` | `hostState`, `pollHost`, `initHostButtons` | `#status`, `#hostNote` |
+| `ICON`, `buildPaneHeads()` | `bindUi` (once) | Adds the appearance (`#ptInf/#ptPC/#ptMob`), eye (`#pgInf/#pgPC/#pgMob`) and hide (`#phInf/#phPC/#phMob`) buttons to each card's `.tools` and wires them and the strips |
+| `showPane(key, on)` | hide buttons, strips | `S.panes`, `applyPaneVars`, `refresh` |
+| `updatePaneChrome()` | `applyPaneVars`, `hostState`, `setPreviewGuides`, appearance and theme buttons | `S.paneTheme`, `S.previewGuides`, `S.panes`; `updateEyes`, `layoutPreviews` |
+| `hostUp()` / `overlayOn(key)` / `eyeState(key)` | eye logic | `host`, `_hostDown`, `hostState[key]`, `S.previewGuides`. State 1 = preview guides only, 2 = preview guides + on-screen overlay, 3 = both off |
+| `updateEyes()` | `updatePaneChrome`, `pollHost` (host lost / back) | Icon, on-dot, tooltip (with `PANES[].hotkey`) |
+| `cycleEye(key)` | eye buttons | 1 → 2 → 3 → 1 with the host; 1 ↔ 3 in file mode or when the host is down |
+| `setOverlay(key, on, then)` | `cycleEye`, `togglePreviewGuides` | `host.toggle(key)` → `window.hostState`; bumps `_hostSeq` |
+| `setPreviewGuides(key, on)` / `togglePreviewGuides(key)` | `cycleEye`, Alt+1 / Alt+3 / Alt+2 | Turning the guides off while that overlay is on also turns the overlay off, because an overlay that is on forces its preview guides on |
+| `layoutPreviews()` | `updatePaneChrome`, `doRefresh`, `pvResizeObserver`, Manrope load | One scale `z` for all visible previews so the cards fill `#pv`'s width (never above the scale at which the tallest still fits, unless that is under 100%; limits `Z_MIN`..`Z_MAX`). Sets `--z`, the transform and `.shotWrap` size, then `--x0` (text box left edge), `--w`, `--gb` (guide bottom) and the three guide positions, snapped to whole screen pixels |
+| `pvResizeObserver` | observes `#pv` (border box) from `bindUi` | `layoutPreviews` |
+| `buildRuler(p, w, z)` | `layoutPreviews` | Labels every 100px from the text's left edge, and the width flag (`342 px`) at its right edge. Ticks are a CSS gradient on `.ruler` (10px and 50px) |
+| `LEVEL_SHORT`, `SWATCH_LABEL` | `buildToolbar` | Size buttons `XS…XL`; swatch tooltips. Swatch colours are CSS classes `.sw-def/.sw-grey/.sw-blue` |
+
+- **Never use CSS `zoom` on the previews.** It re-lays out the text and changes the wrapping. `--px` (`1px / z`) keeps guides, ticks and hairlines one screen pixel wide at any scale.
+- **Font:** `--ui` is Manrope (embedded in `roboto.css`). `--font` must stay exactly `Roboto, sans-serif`.
+- **New preview pane:** add a `PANES` entry, the card + strip markup with matching ids, and `--g` / appearance variables for its `.shot`.
+
 ## Hook points for add-ons
 
 - **New text format** (e.g. underline): add a key to `plainStyle/pick/same`, a class in `spanFor` + CSS, a toolbar button → `applyFormat`, parsing in `resolveStyle`, output in `exportHTML`.
 - **New device**: add to `DEVICES`.
 - **New toolbar action** (like Centre): a button in `#tb`, wire it in `buildToolbar()`, optional shortcut in the editor `keydown` handler; snapshot with `pushHistory()` before changing `chars`.
-- **New overlay preset**: add a flag to `Overlay`, a branch in `_paint`, a hotkey in `HOTKEYS` + `_proc`, a menu item in `_menu`, a key in `state()`, and a button + `hostState` handling in `renderer.html`.
+- **New overlay preset**: add a flag to `Overlay`, a branch in `_paint`, a hotkey in `HOTKEYS` + `_proc`, a menu item in `_menu`, a key in `state()`, and a `PANES` entry (card, shot, strip, hotkey) in `renderer.html`; the eye button and `hostState` handling then come from `PANES`.
