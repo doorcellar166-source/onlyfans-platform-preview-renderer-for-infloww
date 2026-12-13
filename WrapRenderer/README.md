@@ -25,11 +25,11 @@ Launching again while it's running just brings the window back. The window opens
 
 On a Mac the hotkeys are the same: Control+Shift+F-key. On laptop keyboards hold **fn** as well, e.g. fn+⌃⇧F9.
 
-Windows tray icon: left-click toggles Infloww guides, double-click opens the window, right-click opens the menu (Quit is there). Mac: click **⫼** in the menu bar for the same menu. Closing the window leaves the app running.
+Windows tray icon: left-click toggles Infloww guides, double-click opens the window, right-click opens the menu (Quit is there). Mac: click the Wrap Renderer icon in the menu bar for the same menu. Closing the window leaves the app running.
 
 Previews: the panes keep their real width and scroll sideways when the window is too narrow. Use the **Previews** buttons at the top right to hide a pane; the others slide over, and the wrap badges compare only the panes still showing.
 
-The on-screen guides use the same positions as the Windows overlay, scaled to your screen. On a Mac, Infloww's column may sit somewhere else. Use F10/F11 to line up the wrap line. If the left guide is off too, open an issue.
+**Lining up the on-screen guides:** open Calibration (the sliders button, top right) and click **Set position on screen**, or pick **Set overlay position…** in the tray / menu-bar menu. The renderer window gets out of the way. Click the top-left corner of Infloww's message text, then the point where the text wraps, at the bottom of the message box. Esc or right-click cancels. The guides then switch on so you can check them, and the Infloww preview takes the new width. The number fields under the button fine-tune it, and **Reset position** goes back to the default.
 
 ## What's calibrated (from reference screenshots)
 

@@ -27,15 +27,16 @@ The platform lists are `WIN_ONLY` / `MAC_ONLY` near the top of `release.sh`; a n
 | `data_dir()/running.json` | Port + token of the running copy | `App.serve` writes; `signal_running_instance` reads (second launch → `/api/open`); `App.quit` deletes |
 | `data_dir()/window-profile/` | Separate Edge profile for the app window | `App.open_window` |
 | Wrap line: Win `HKCU\Software\wrapoverlay\wrap` (DWORD, **shared with wrap_overlay.exe**); Mac `data_dir()/wrap.json` | 1920-ref px | `load_wrap_ref`, `save_wrap_ref`, `clear_wrap` in `wr_common.py` |
+| `data_dir()/overlay.json` | Calibrated guide box: left text edge, top, bottom (1920-ref px) | `load_box`, `save_box`, `clear_box` in `wr_common.py`; written by calibration and `set_box`, deleted by reset |
 
 ## Calibration constants (change these together)
 
 | Constant | Where | Also referenced by |
 |---|---|---|
-| Overlay left 615 / wrap 957 / top 720 / bottom 950 (1920×1080 ref) | `GUIDE_*_REF` in `wr_common.py` | `OVERLAY_LEFT_REF`, `OVERLAY_WRAP_DEFAULT_REF` in `renderer.html` (default Infloww width = 342); `state()["leftRef"]` |
+| Overlay **defaults** left 615 / wrap 957 / top 720 / bottom 950 (1920×1080 ref). Calibration overrides them (`overlay.json` + the wrap value) | `GUIDE_*_REF`, `BOX_DEFAULT` in `wr_common.py` | `OVERLAY_LEFT_REF`, `OVERLAY_WRAP_DEFAULT_REF` in `renderer.html` (default Infloww width = 342) |
 | PC guide: same left edge and vertical span as the Infloww guides; text width 390 (1920×1080 ref), absolute, not derived from the Infloww wrap. `pcLeft`/`GUIDE_PC_LEFT_REF` are now unused by the overlay | `GUIDE_PC_WIDTH_DEFAULT` in `wrap_renderer.py` / `wr_common.py` | `PC_WIDTH_DEFAULT` in `renderer.html` (`S.pcWidth`, pushed by `pushPcToHost()`) |
-| Font sizes per level, per platform | `DEFAULTS.sizes` in `renderer.html` | `applyPaneVars()` (CSS vars `--xs…--xl`), `nearestLevel()` (paste mapping uses the **infloww** table), `resolveStyle()` (`<font size>`), `exportHTML()` (inline `font-size`) |
-| Measured/placeholder flags | `DEFAULTS.measured` | `buildCalibration()` tags only. They're always reset from DEFAULTS on load |
+| Font sizes per level, per platform (not editable in the app: the Calibration drawer only positions the overlay and sets widths) | `DEFAULTS.sizes` in `renderer.html` | `applyPaneVars()` (CSS vars `--xs…--xl`), `nearestLevel()` (paste mapping uses the **infloww** table), `resolveStyle()` (`<font size>`), `exportHTML()` (inline `font-size`) |
+| Measured/placeholder flags | `DEFAULTS.measured` | Records which sizes were measured; no longer shown. Always reset from DEFAULTS on load |
 | Colours | Previews: CSS vars on `.shot.dark` / `.shot.light` (plus `#infShot.light`), switched by `S.paneTheme`. Editor, border previews and toolbar swatches: `--edBg/--edDef/--edGrey/--edBlue` on `:root` and `html[data-theme=light]`. Export: `PALETTE.infloww` | `exportHTML()` uses `PALETTE.infloww` only, so copied output is the same in every theme and appearance |
 | Phone text width = `deviceW × (device pct or bubblePct)% − 2 × bubblePad` | `mobileTextWidth()` | `applyPaneVars()`, `pushRatioToHost()` → overlay mobile line |
 | Line height 24px | `DEFAULTS.lineHeight` | `applyPaneVars()` |
@@ -63,7 +64,7 @@ The platform lists are `WIN_ONLY` / `MAC_ONLY` near the top of `release.sh`; a n
 | `applyUiTheme()` | `applyPaneVars`, `#btnTheme` (top bar, toggles `UI_THEMES` Dark / Light) | `S.uiTheme` → `html[data-theme]`; anything else (the old `blue`) becomes `dark`. CSS `html[data-theme=light]` overrides the palette tokens. The `#btnTheme` click also sets all three `S.paneTheme` values to the app theme |
 | `PANES` (const) | `doRefresh`, `updatePaneChrome`, `layoutPreviews`, `buildPaneHeads`, `updateEyes`, `hostState`, `loadSettings` | Pane order, display name, overlay hotkey and element ids: `card`, `shot`, `strip`, `eye` (`#pgInf/#pgPC/#pgMob`), `tbtn` (appearance), `hbtn` (hide), `g` (prefix of the ruler and guide ids), `txt` |
 | `doRefresh()` (via `refresh()` rAF) | any model or settings change | `PANES`, `S.panes`, `splitLines`, `renderPane`, `visualLines`, `layoutPreviews`; calls `saveSettingsSoon`. Compares **visible panes only**: hidden panes are `display:none` and can't be measured. A line whose row count differs gets `.diff` (amber icon flag via `.ln.diff::after`, no numbers) and a tooltip |
-| `visualLines(div)` | `doRefresh` | `Range.getClientRects`. Only compares rects with each other, so the preview's `transform:scale` does not change the count |
+| `visualLines(div)` | `doRefresh` | `Range.getClientRects`. Only compares rects with each other |
 | `makeHttpHost(token)` | `boot()` (token from `?t=`) | `/api/*` endpoints in `make_handler` |
 | `pollHost()` (every 400ms) | `boot()` | `host.get_state`, calls `hostState` on change. Drops a reply if `_hostSeq` moved while it was in flight (an overlay toggle happened). On failure: `_hostDown`, pill "Desktop app not running" |
 | `window.hostState(st)` | `pollHost`, `setOverlay` (toggle result), boot | `setStatus` (pill: "Overlay on", or "Needs attention" with the old-copy / hotkey-clash text as tooltip), forces `S.previewGuides[key]` on for every overlay that is on, `syncInflowwFromHost`, then `applyPaneVars` (width changed) or `updatePaneChrome` |
@@ -82,9 +83,10 @@ Both `overlay_win.Overlay` and `overlay_mac.Overlay` (and `NullOverlay`) impleme
 | `overlay_mac.GuideView.drawRect_` / `MenuTarget.*` / `_hotkey_handler` | Cocoa / Carbon | module global `_OVERLAY` |
 | `Overlay._proc()` | Windows (WNDPROC) | `_paint`, `_menu`, `_refresh`, `_quit`, `on_open` |
 | `Overlay._paint()` | `WM_PAINT` | `GUIDE_*`, `mobile_ratio`, `pc_left_ref`/`pc_width_ref`, brushes (red/cyan/green) |
-| `Overlay.toggle/nudge/reset_wrap/set_ratio/set_pc/balloon/stop` | `/api/*` handlers, `App._watch`, `App.quit`, `main()` | post `WM_APP_*` to the overlay thread (thread-safe) |
-| `Overlay.state()` | `/api/state`, `/api/toggle`, `/api/nudge`, `/api/reset` | lock |
-| `make_handler(app)` → `/api/state, toggle, ratio, pc, nudge, reset, settings, open` | page via `makeHttpHost`; `/api/open` from `signal_running_instance` | `X-Token` must equal `App.token` |
+| `Overlay.toggle/nudge/reset_wrap/set_ratio/set_pc/set_box/calibrate/balloon/stop` | `/api/*` handlers, `App._watch`, `App.quit`, `main()` | post `WM_APP_*` to the overlay thread (thread-safe). `reset_wrap` resets the whole box |
+| Calibration (`_cal_start/_cal_click/_cal_end`, both backends) | `calibrate()` ← `/api/calibrate` (page's **Set position on screen**), tray/menu-bar "Set overlay position…" | Win: a full-screen alpha-1 window (`cap_hwnd`) takes the clicks, the click-through overlay draws crosshair, box and banner at alpha 255, Esc is a temporary global hotkey (`HOTKEY_ESC`), the renderer window is minimised (`FindWindowW(APP_NAME)`). Mac: `CaptureWindow`/`CaptureView` take the clicks and draw; the browser app is hidden. Click 1 = top-left of the text, click 2 = wrap point at the bottom; the result turns the Infloww guides on |
+| `Overlay.state()` | `/api/state`, `/api/toggle`, `/api/nudge`, `/api/reset`, `/api/box` | lock. `box` = `{left, top, bottom, wrap}` in screen px (Mac: points); `dpiScale` = screen px per CSS px (Win `GetDpiForSystem()/96`, Mac 1); `calibrating`. The page sets the Infloww width to `(wrap-left)/dpiScale` (`syncInflowwFromHost`) |
+| `make_handler(app)` → `/api/state, toggle, ratio, pc, box, calibrate, nudge, reset, settings, open` | page via `makeHttpHost`; `/api/open` from `signal_running_instance` | `X-Token` must equal `App.token` |
 | `App.open_window` | `main()`, tray/menu-bar Open, Ctrl+Shift+F6, `/api/open` | `find_browser`, `overlay.focus_window` (Win: `FindWindowW(APP_NAME)`, so **page `<title>` must stay "Wrap Renderer"**; Mac: activate the browser pid if `window_open()`) |
 | `App.window_open` | `open_window` | `last_poll` (set by `/api/state`, reset by the page's `pagehide` beacon to `/api/closed`) |
 | `App._watch` | `open_window` | shows the "still in tray" balloon when the window closes |
@@ -131,7 +133,7 @@ Toolbar `#tbSym` ("Symbols") opens `#symPanel`, docked between `#tb` and `#edWra
 
 ## UI redesign (added 2026-12-13)
 
-Dark and Light app themes, one row of card headers, per-preview appearance, 3-state eye, hide strips, scale to fit, rulers. The approved mockups were `v4ray-final` (dark) and `v4ray-light`.
+Dark and Light app themes, one row of card headers, per-preview appearance, 3-state eye, hide strips, rulers. Previews are drawn at 100%, left-aligned (scale-to-fit was removed after the redesign). The approved mockups were `v4ray-final` (dark) and `v4ray-light`.
 
 **State (`S`)**
 
@@ -145,7 +147,7 @@ Dark and Light app themes, one row of card headers, per-preview appearance, 3-st
 **Markup**
 
 - Top bar: `.brand`, the status pill `#status` (`data-state` = `on` \| `file` \| `warn`, text in `#hostNote`, full sentence in its tooltip), `#updBtn` (hidden; another branch's `showUpdate()` fills it), `#btnCal`, `#btnTheme`. Setting `#hostNote` to class `err` directly also turns the dot amber.
-- Each preview: `section.card` → `header.chead` → `.shotWrap` (scaled size, rounded clip) → `.shot.dark|.light` (true-size stage, `transform:scale(--z)`) → `.ruler`, `.pvBody` (bubble, `.txtbox`, `.txt`), three `.gd` guide lines. After each card comes its `button.strip`.
+- Each preview: `section.card` → `header.chead` → `.shotWrap` (sized to the stage by `layoutPreviews`, rounded clip) → `.shot.dark|.light` (100% stage) → `.ruler`, `.pvBody` (bubble, `.txtbox`, `.txt`), three `.gd` guide lines. After each card comes its `button.strip`.
 - Appearance changes colours only (`.shot.dark` / `.shot.light` variables). Sizes, widths, padding and line heights are shared, so wrapping is identical. The phone frame border (`--pb`) differs, but it is outside the text-width maths (`--dw` is the screen width).
 
 **Functions**
@@ -161,12 +163,12 @@ Dark and Light app themes, one row of card headers, per-preview appearance, 3-st
 | `cycleEye(key)` | eye buttons | 1 → 2 → 3 → 1 with the host; 1 ↔ 3 in file mode or when the host is down |
 | `setOverlay(key, on, then)` | `cycleEye`, `togglePreviewGuides` | `host.toggle(key)` → `window.hostState`; bumps `_hostSeq` |
 | `setPreviewGuides(key, on)` / `togglePreviewGuides(key)` | `cycleEye`, Alt+1 / Alt+3 / Alt+2 | Turning the guides off while that overlay is on also turns the overlay off, because an overlay that is on forces its preview guides on |
-| `layoutPreviews()` | `updatePaneChrome`, `doRefresh`, `pvResizeObserver`, Manrope load | One scale `z` for all visible previews so the cards fill `#pv`'s width (never above the scale at which the tallest still fits, unless that is under 100%; limits `Z_MIN`..`Z_MAX`). Sets `--z`, the transform and `.shotWrap` size, then `--x0` (text box left edge), `--w`, `--gb` (guide bottom) and the three guide positions, snapped to whole screen pixels |
+| `layoutPreviews()` | `updatePaneChrome`, `doRefresh`, `pvResizeObserver`, Manrope load | Sizes each visible `.shotWrap` to its stage, then sets `--x0` (text box left edge), `--w`, `--gb` (guide bottom) and the three guide positions. No scaling: `#pv` scrolls when the previews don't fit |
 | `pvResizeObserver` | observes `#pv` (border box) from `bindUi` | `layoutPreviews` |
 | `buildRuler(p, w, z)` | `layoutPreviews` | Labels every 100px from the text's left edge, and the width flag (`342 px`) at its right edge. Ticks are a CSS gradient on `.ruler` (10px and 50px) |
 | `LEVEL_SHORT`, `SWATCH_LABEL` | `buildToolbar` | Size buttons `XS…XL`; swatch tooltips. Swatch colours are CSS classes `.sw-def/.sw-grey/.sw-blue` |
 
-- **Never use CSS `zoom` on the previews.** It re-lays out the text and changes the wrapping. `--px` (`1px / z`) keeps guides, ticks and hairlines one screen pixel wide at any scale.
+- **Never scale or `zoom` the previews.** Zoom re-lays out the text and changes the wrapping, and a scaled stage no longer matches the platform's pixels.
 - **Font:** `--ui` is Manrope (embedded in `roboto.css`). `--font` must stay exactly `Roboto, sans-serif`.
 - **New preview pane:** add a `PANES` entry, the card + strip markup with matching ids, and `--g` / appearance variables for its `.shot`.
 

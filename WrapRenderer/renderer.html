@@ -6,6 +6,7 @@
 <title>Wrap Renderer</title>
 <!-- Roboto 400/700 normal+italic (message text) and Manrope 400-700 (app chrome) as data-URI woff2 (file:// pages can't load font files directly) -->
 <link rel="stylesheet" href="roboto.css">
+<link rel="icon" type="image/png" href="/favicon.png">
 <style>
 /* ==========================================================================
    Wrap Renderer UI. Wiring map for every function lives in ARCHITECTURE.md.
@@ -214,13 +215,12 @@ button.pri:hover{background:var(--acc);opacity:.9}
 
 /* The stage is inset into the card like a screen. Everything inside .shot is drawn in the platform's own pixels.
    .shot.dark / .shot.light = that preview's appearance (S.paneTheme): colours only, never sizes, so wrapping is the same in both. */
-/* Scale to fit (layoutPreviews): .shot is laid out at true 100% size, so wrapping is exact, then drawn with transform:scale(--z).
-   .shotWrap gets the scaled width and height explicitly. Never use CSS zoom here: it would re-wrap the text.
-   --px is one screen pixel inside the scaled stage, so guides, ticks and hairlines never wash out. */
+/* Previews are always drawn at 100%, left-aligned; #pv scrolls when they don't fit. layoutPreviews() sizes .shotWrap to .shot.
+   Never scale or zoom .shot: zoom would re-wrap the text, and a scaled stage no longer matches the platform's pixels. */
 .shotWrap{position:relative;margin:0 6px 6px;border-radius:12px;overflow:hidden}
 .shotWrap::after{content:"";position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);pointer-events:none;z-index:3}
 .shotWrap:has(.shot.light)::after{box-shadow:inset 0 0 0 1px rgba(0,0,0,.09)}
-.shot{position:absolute;left:0;top:0;width:max-content;transform-origin:0 0;--z:1;--px:calc(1px / var(--z));--rh:calc(24px / var(--z));--x0:0px;--w:0px;--gb:0px;background:var(--page);color:var(--def)}
+.shot{position:absolute;left:0;top:0;width:max-content;--px:1px;--rh:24px;--x0:0px;--w:0px;--gb:0px;background:var(--page);color:var(--def)}
 .shot.dark{--page:#161618;--bubble:#242529;--bubbleBd:transparent;--def:#F6F7F8;--grey:#8A96A3;--blue:#45ADED;
   --red:#FF4D4D;--green:#3DD68C;--cyan:#3BC9FF;
   --rulerBg:#121214;--rulerBd:#2A2B30;--tick:#34353B;--tickM:#6B6C72;--rulerN:#6B6C72;--wflagTx:#121214;
@@ -250,12 +250,12 @@ button.pri:hover{background:var(--acc);opacity:.9}
    0 sits on the text box's left edge (--x0) and the width flag on its right edge (--x0 + --w). Labels come from buildRuler(). */
 .ruler{position:relative;height:var(--rh);background-color:var(--rulerBg);border-top:var(--px) solid var(--rulerBd);border-bottom:var(--px) solid var(--rulerBd);
   background-image:linear-gradient(90deg,var(--tick) var(--px),transparent var(--px)),linear-gradient(90deg,var(--tickM) var(--px),transparent var(--px));
-  background-size:10px calc(5px / var(--z)),50px calc(9px / var(--z));
+  background-size:10px 5px,50px 9px;
   background-position:var(--x0) 100%,var(--x0) 100%;background-repeat:repeat-x}
-.ruler .n{position:absolute;top:calc(3px / var(--z));font:500 calc(9.5px / var(--z))/1 var(--ui);color:var(--rulerN);font-variant-numeric:tabular-nums;margin-left:calc(4px / var(--z))}
-.ruler .wflag{position:absolute;left:calc(var(--x0) + var(--w));top:calc(3px / var(--z));transform:translateX(-50%);
-  font:600 calc(10px / var(--z))/calc(15px / var(--z)) var(--ui);font-variant-numeric:tabular-nums;color:var(--wflagTx);background:var(--g);
-  padding:0 calc(5px / var(--z));border-radius:calc(3px / var(--z));white-space:nowrap}
+.ruler .n{position:absolute;top:3px;font:500 9.5px/1 var(--ui);color:var(--rulerN);font-variant-numeric:tabular-nums;margin-left:4px}
+.ruler .wflag{position:absolute;left:calc(var(--x0) + var(--w));top:3px;transform:translateX(-50%);
+  font:600 10px/15px var(--ui);font-variant-numeric:tabular-nums;color:var(--wflagTx);background:var(--g);
+  padding:0 5px;border-radius:3px;white-space:nowrap}
 /* Guide lines drop from the ruler to just under the text: left edge, centre (dashed), right edge. Placed by layoutPreviews(). */
 .gd{position:absolute;top:var(--rh);height:calc(var(--gb) - var(--rh));width:var(--px);pointer-events:none;z-index:2;color:var(--g);background:currentColor}
 .gd.c{background:repeating-linear-gradient(to bottom,currentColor 0 3px,transparent 3px 8px);opacity:.8}
@@ -295,6 +295,8 @@ button.pri:hover{background:var(--acc);opacity:.9}
 .drawer>header b{flex:1;font-size:14px;font-weight:600;letter-spacing:-.01em}
 .drawer button{background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
 .drawer button:hover{background:var(--s3)}
+.drawer button.pri,.drawer button.pri:hover{background:var(--acc);box-shadow:var(--priSh)}
+.drawer button:disabled{opacity:.6;cursor:default}
 .drawer .body{overflow:auto;padding:16px 18px;flex:1}
 .drawer h3{font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);font-weight:600;margin:22px 0 8px}
 .drawer h3:first-child{margin-top:0}
@@ -486,7 +488,6 @@ const DEFAULTS = {
   inflowwWidth: OVERLAY_WRAP_DEFAULT_REF - OVERLAY_LEFT_REF,  // 342
   pcLeft: PC_LEFT_REF_DEFAULT, pcWidth: PC_WIDTH_DEFAULT,      // PC guide: left text edge + text width (1920-ref px)
   bubblePadPC: 12,
-  linkOverlay: true,
   device: 'ip16pro', lastIphone: 'ip16pro', customW: 402,
   bubblePct: 70, bubblePad: 12,
   paneTheme: { infloww:'dark', pc:'dark', mobile:'dark' },   // each preview's appearance: dark | light. The app theme sets all three; each card's toggle overrides its own
@@ -1389,41 +1390,26 @@ function updatePaneChrome(){
   updateEyes();
   layoutPreviews();
 }
-/* ---- scale to fit, rulers, guide lines ----
-   One scale z for every visible preview, chosen so the cards fill #pv's width with equal gaps and hug their content height.
-   It never goes above the scale at which the tallest card still fits (unless that is under 100%), nor outside Z_MIN..Z_MAX.
+/* ---- preview sizes, rulers, guide lines ----
+   Every preview is drawn at 100% (its platform's real pixels), left-aligned; #pv scrolls when they don't all fit.
    Runs after applyPaneVars()/updatePaneChrome(), after every doRefresh() (content height changes) and from pvResizeObserver. */
-const RULER_H=24, Z_MIN=.4, Z_MAX=1.5, PV_GAP=12, STRIP_W=36, CARD_CHROME_W=14, CARD_CHROME_H=52;   // chrome = card border + stage inset (+ 44px header)
+const RULER_H=24;
 function layoutPreviews(){
-  const pv=$('pv'), vis=PANES.filter(p=>S.panes[p.key]);
-  if(!vis.length || !pv.clientWidth) return;
-  const m=vis.map(p=>{ const shot=$(p.shot), body=shot.querySelector('.pvBody'); return {p, shot, w:body.offsetWidth, h:body.offsetHeight}; });   // offset sizes ignore the transform
-  let z=1;
-  for(let pass=0; pass<2; pass++){        // second pass only if a scrollbar came or went
-    const cw=pv.clientWidth, ch=pv.clientHeight;
-    const availW = cw - PV_GAP*(PANES.length-1) - STRIP_W*(PANES.length-vis.length) - CARD_CHROME_W*vis.length;
-    const zW = availW / m.reduce((a,x)=>a+x.w, 0);
-    const zH = Math.min(...m.map(x=>(ch-CARD_CHROME_H-RULER_H)/x.h));
-    z = Math.max(Z_MIN, Math.floor(Math.min(zW, Math.max(1, zH), Z_MAX)*1000)/1000);
-    for(const x of m){
-      x.shot.style.setProperty('--z', z); x.shot.style.transform=`scale(${z})`;
-      x.shot.parentNode.style.width=Math.floor(x.w*z)+'px'; x.shot.parentNode.style.height=Math.round(RULER_H + x.h*z)+'px';
-    }
-    if(pv.clientWidth===cw) break;
-  }
-  for(const x of m){
-    const sr=x.shot.getBoundingClientRect(), tr=x.shot.querySelector('.txtbox').getBoundingClientRect();
-    const w=+x.p.width(), x0=(tr.left-sr.left)/z;
-    x.shot.style.setProperty('--x0', x0+'px'); x.shot.style.setProperty('--w', w+'px'); x.shot.style.setProperty('--gb', ((tr.bottom-sr.top)/z + 8)+'px');
-    const snap=v=>((Math.round(sr.left + v*z) - sr.left)/z)+'px';   // land each line on a whole screen pixel
-    $(x.p.g+'L').style.left=snap(x0); $(x.p.g+'C').style.left=snap(x0+Math.floor(w/2)); $(x.p.g+'R').style.left=snap(x0+w);
-    buildRuler(x.p, w, z);
+  for(const p of PANES){
+    if(!S.panes[p.key]) continue;
+    const shot=$(p.shot), body=shot.querySelector('.pvBody');
+    shot.parentNode.style.width=body.offsetWidth+'px'; shot.parentNode.style.height=(RULER_H + body.offsetHeight)+'px';
+    const sr=shot.getBoundingClientRect(), tr=shot.querySelector('.txtbox').getBoundingClientRect();
+    const w=+p.width(), x0=Math.round(tr.left-sr.left);
+    shot.style.setProperty('--x0', x0+'px'); shot.style.setProperty('--w', w+'px'); shot.style.setProperty('--gb', (tr.bottom-sr.top + 8)+'px');
+    $(p.g+'L').style.left=x0+'px'; $(p.g+'C').style.left=(x0+Math.floor(w/2))+'px'; $(p.g+'R').style.left=Math.round(x0+w)+'px';
+    buildRuler(p, w);
   }
 }
 const pvResizeObserver = new ResizeObserver(()=>layoutPreviews());   // observes #pv's border box (bindUi), so its own scrollbars don't retrigger it
-function buildRuler(p, w, z){             // labels every 100px, stopping short of the width flag at the right end
-  const el=$(p.g+'Ruler'), key=w+'|'+z; if(el.dataset.k===key) return; el.dataset.k=key;
-  let h=''; for(let v=0; v===0 || v<=w-62/z; v+=100) h+=`<span class="n" style="left:calc(var(--x0) + ${v}px)">${v}</span>`;
+function buildRuler(p, w){                // labels every 100px, stopping short of the width flag at the right end
+  const el=$(p.g+'Ruler'), key=String(w); if(el.dataset.k===key) return; el.dataset.k=key;
+  let h=''; for(let v=0; v===0 || v<=w-62; v+=100) h+=`<span class="n" style="left:calc(var(--x0) + ${v}px)">${v}</span>`;
   el.innerHTML = h + `<span class="wflag" title="${p.name} text width">${+w.toFixed(1)} px</span>`;
 }
 // Eye button, three states per preview: 1 = guides in the preview only, 2 = preview guides + on-screen overlay, 3 = both off.
@@ -1511,22 +1497,23 @@ async function pasteButton(){
 /* ==========================================================================
    CALIBRATION DRAWER
    ========================================================================== */
+// The overlay box lives in the desktop host (screen px, hostState.box); the Infloww preview width follows it (syncInflowwFromHost).
+function overlayBox(){ return hostUp() && hostState && hostState.box ? hostState.box : null; }
 function buildCalibration(){
-  const tag=(p,lv)=>S.measured[p]&&S.measured[p][lv] ? '<span class="tag m">measured</span>' : `<span class="tag u">assumed${p==='mobile'?' = Infloww':''}</span>`;
+  const box=overlayBox(), dpi=(hostState&&hostState.dpiScale)||1, busy=!!(hostState&&hostState.calibrating);
+  const px=v=>Math.round(v);
   $('calBody').innerHTML = `
-    <h3>Font sizes (px)</h3>
-    <p class="note">Infloww sizes were measured from a test message. On the phone, Medium and Large were measured and matched Infloww exactly, so Smallest/Small/Largest are assumed to match too. PC (OnlyFans web) Medium = default and Large were measured from a chat screenshot; the other three are guesses.</p>
-    <table class="cal"><tr><th>Level</th><th>Infloww</th><th>PC</th><th>Mobile</th></tr>
-    ${LEVELS.map(lv=>`<tr><td>${LEVEL_LABEL[lv]}</td>
-      <td><input type="number" step="0.5" data-k="sizes.infloww.${lv}" value="${S.sizes.infloww[lv]}">${tag('infloww',lv)}</td>
-      <td><input type="number" step="0.5" data-k="sizes.pc.${lv}" value="${S.sizes.pc[lv]}">${tag('pc',lv)}</td>
-      <td><input type="number" step="0.5" data-k="sizes.mobile.${lv}" value="${S.sizes.mobile[lv]}">${tag('mobile',lv)}</td></tr>`).join('')}
-    </table>
-    <div class="row"><label>Base line height (px)</label><input type="number" step="0.5" data-k="lineHeight" value="${S.lineHeight}"><span class="tag m">measured</span></div>
-
-    <h3>Infloww wrap window</h3>
-    <div class="row"><label>Link to on-screen overlay</label><input type="checkbox" data-k="linkOverlay" ${S.linkOverlay?'checked':''}><span class="note">width = overlay wrap line − left guide (Ctrl+Shift+F10/F11 nudge it)</span></div>
-    <div class="row"><label>Text width (px)</label><input type="number" step="1" data-k="inflowwWidth" value="${S.inflowwWidth}" ${S.linkOverlay&&host?'disabled':''}><span class="note">overlay default 342; your Infloww screenshot fits 334–347</span></div>
+    <h3>On-screen overlay</h3>
+    ${box ? `
+    <p class="note">Lines the guides up with Infloww's message box. Click <b>Set position</b>, then on your screen click the top-left corner of the message text, then the point where the text wraps, at the bottom of the box.</p>
+    <div class="row"><button class="pri" id="calSet" ${busy?'disabled':''}>${busy?'Waiting for your clicks…':'Set position on screen'}</button><button id="calResetBox">Reset position</button></div>
+    <div class="row"><label>Starts at (x on screen)</label><input type="number" step="1" data-box="left" value="${px(box.left)}"><span class="note">px</span></div>
+    <div class="row"><label>Text width</label><input type="number" step="1" data-box="width" value="${+S.inflowwWidth.toFixed(1)}" title="Also the Infloww preview width. Ctrl+Shift+F10 / F11 nudge it by 1px"><span class="note">px, also the preview width</span></div>
+    <div class="row"><label>Top / bottom (y on screen)</label><input type="number" step="1" data-box="top" value="${px(box.top)}"><input type="number" step="1" data-box="bottom" value="${px(box.bottom)}"><span class="note">px</span></div>
+    ` : `
+    <p class="note">Positioning the on-screen guides needs the desktop app (Start Wrap Renderer). Without it, this only sets the preview width.</p>
+    <div class="row"><label>Infloww text width</label><input type="number" step="1" data-k="inflowwWidth" value="${S.inflowwWidth}"><span class="note">px, default 342</span></div>
+    `}
 
     <h3>PC (OnlyFans web chat)</h3>
     <div class="row"><label>Text width (px)</label><input type="number" step="1" data-k="pcWidth" value="${S.pcWidth}"><span class="tag m">measured</span><span class="note">default ${PC_WIDTH_DEFAULT}; this is the bubble width minus padding, so it changes if you resize the browser or chat pane</span></div>
@@ -1549,11 +1536,20 @@ function buildCalibration(){
       const path=inp.dataset.k.split('.'); let o=S; for(let k=0;k<path.length-1;k++) o=o[path[k]];
       const last=path[path.length-1];
       o[last] = inp.type==='checkbox' ? inp.checked : (inp.type==='number' ? parseFloat(inp.value) : inp.value);
-      if(inp.dataset.k==='linkOverlay') syncInflowwFromHost();
       applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon();
     });
   });
   $('forgetLearned').onclick=()=>{ S.learned={size:{},color:{}}; buildCalibration(); saveSettingsSoon(); };
+  if(!box) return;
+  $('calSet').onclick=()=>host.calibrate().catch(()=>toast('Could not start: restart the desktop app and try again'));
+  $('calResetBox').onclick=()=>host.reset_wrap().then(window.hostState).catch(()=>{});
+  $('calBody').querySelectorAll('[data-box]').forEach(inp=>inp.addEventListener('change', ()=>{
+    const v=parseFloat(inp.value), b=overlayBox(); if(!b || !isFinite(v)) return buildCalibration();
+    const k=inp.dataset.box, move =
+      k==='left'  ? {left:v, wrap:v+(b.wrap-b.left)} :            // moving the start keeps the width
+      k==='width' ? {wrap:b.left+Math.round(v*dpi)} : {[k]:v};
+    host.set_box(move).then(st=>{ if(!st.ok) toast('That would make the overlay box too small or put it off screen'); window.hostState(st); buildCalibration(); }).catch(()=>{});
+  }));
 }
 
 /* ==========================================================================
@@ -1561,8 +1557,10 @@ function buildCalibration(){
    ========================================================================== */
 function pushRatioToHost(){ if(host) host.set_mobile_ratio(mobileTextWidth()/S.inflowwWidth).catch(()=>{}); }
 function pushPcToHost(){ if(host) host.set_pc(S.pcLeft, S.pcWidth).catch(()=>{}); }
-function syncInflowwFromHost(){
-  if(host && hostState && S.linkOverlay) S.inflowwWidth = hostState.wrapRef - hostState.leftRef;
+function syncInflowwFromHost(){             // the desktop app's overlay box sets the Infloww width (screen px / display scale = CSS px)
+  if(!host || !hostState) return;
+  const b=hostState.box;
+  S.inflowwWidth = b ? Math.round((b.wrap - b.left) / (hostState.dpiScale||1) * 10) / 10 : hostState.wrapRef - hostState.leftRef;
 }
 // Top-bar status pill. state: 'on' (green dot) | 'file' (grey) | 'warn' (amber). #hostNote is the pill's text; the full sentence goes in the tooltip.
 function setStatus(state, text, tip){
@@ -1579,8 +1577,9 @@ window.hostState = function(st){   // called by Python on hotkey/tray changes
   let forced=false; for(const p of PANES){ if(st[p.key] && !S.previewGuides[p.key]){ S.previewGuides[p.key]=true; forced=true; } }
   if(forced) saveSettingsSoon();
   const before=S.inflowwWidth; syncInflowwFromHost();
-  if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if($('calDrawer').classList.contains('open')) buildCalibration(); }
-  else updatePaneChrome();
+  const calOpen=$('calDrawer').classList.contains('open');
+  if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if(calOpen) buildCalibration(); }
+  else { updatePaneChrome(); if(calOpen && !document.activeElement.matches('#calBody input')) buildCalibration(); }   // box moved by a hotkey or a calibration
 };
 function showUpdate(u){                      // u = {version, notes} once a newer release is installed, else null
   const b=$('updBtn'); b.hidden=!u; if(!u) return;
@@ -1655,6 +1654,8 @@ function makeHttpHost(token){
     set_pc: (left,width)=>call('pc',{left,width}),
     nudge: (d)=>call('nudge',{d}),
     reset_wrap: ()=>call('reset',{}),
+    set_box: (px)=>call('box',px),
+    calibrate: ()=>call('calibrate',{}),
     save_settings: (text)=>call('settings',{text}),
     load_settings: ()=>call('settings').then(x=>x.text),
     restart: ()=>call('restart',{}),
