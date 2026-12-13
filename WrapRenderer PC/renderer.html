@@ -582,7 +582,7 @@ function exportHTML(arr){
   });
   const body = S.exportBreaks==='p' ? htmlLines.map(l=>`<p>${l||'<br>'}</p>`).join('') : htmlLines.join('<br>');
   const html = `<meta charset="utf-8">${body}`;
-  $('insExport').textContent = html;
+  const insEl = $('insExport'); if(insEl) insEl.textContent = html;   /* no #insExport element exists; unguarded this threw and broke every copy (fixed 2026-12-06) */
   return html;
 }
 
