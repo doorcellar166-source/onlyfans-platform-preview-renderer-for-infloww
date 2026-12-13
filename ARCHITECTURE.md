@@ -2,11 +2,20 @@
 
 Use this before replacing or hooking into any piece. Every function lists who calls it and what it depends on, so you can find everything a change might break.
 
-## Files
+## Repo layout and builds
+
+All app code lives in `WrapRenderer/`, one copy for both platforms. `release.sh` builds the two downloads from it:
+
+- **WrapRenderer-Windows.zip:** everything except the Mac-only files (`overlay_mac.py`, `Start Wrap Renderer (Mac).command`).
+- **WrapRenderer-Mac.zip:** everything except the Windows-only files (`overlay_win.py`, `Start Wrap Renderer.bat`).
+
+The platform lists are `WIN_ONLY` / `MAC_ONLY` near the top of `release.sh`; a new platform-only file must be added there. `./release.sh --dry-run 1.3.0` builds both zips locally without publishing. This file and the repo's top-level README are not shipped.
+
+## Files (in `WrapRenderer/`)
 
 | File | Role | Used by |
 |---|---|---|
-| `Start Wrap Renderer (Windows).bat` | Finds or installs Python, makes the desktop shortcut, launches `wrap_renderer.py` with pythonw | user double-click |
+| `Start Wrap Renderer.bat` | Finds or installs Python, makes the desktop shortcut, launches `wrap_renderer.py` with pythonw | user double-click |
 | `Start Wrap Renderer (Mac).command` | Finds Python 3, creates a venv with PyObjC in `~/Library/Application Support/WrapRenderer/venv`, makes `~/Desktop/Wrap Renderer.app` (osacompile; **hard-codes this folder's path**), launches | user double-click |
 | `wrap_renderer.py` | Shared core: localhost server, browser app window, App lifecycle, `NullOverlay` for Linux/tests. Picks the backend by OS | both launchers and shortcuts |
 | `wr_common.py` | Constants (geometry, colours, `HOTKEYS` table, `APP_NAME`), data dir, wrap-line storage | `wrap_renderer.py`, `overlay_win.py`, `overlay_mac.py` |
@@ -127,9 +136,9 @@ Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#e
 - **New toolbar action** (like Centre): a button in `#tb`, wire it in `buildToolbar()`, optional shortcut in the editor `keydown` handler; snapshot with `pushHistory()` before changing `chars`.
 - **New overlay preset**: add a flag to `Overlay`, a branch in `_paint`, a hotkey in `HOTKEYS` + `_proc`, a menu item in `_menu`, a key in `state()`, and a button + `hostState` handling in `renderer.html`.
 
-## Auto-updater (added 2026-12-12)
+## Auto-updater
 
-Release builds update themselves from the repo's latest GitHub release. `updater.py` is the same file in both folders.
+Release builds update themselves from the repo's latest GitHub release. `updater.py` ships in both zips.
 
 | Piece | Called by | Depends on |
 |---|---|---|

@@ -4,7 +4,7 @@ Paste or type a PPV message and see how it wraps in **Infloww**, **PC** (OnlyFan
 
 ## Launch
 
-**Windows:** double-click **`Start Wrap Renderer (Windows).bat`**. The first time, it finds your Python (or installs it automatically with winget), puts a **Wrap Renderer** shortcut on your desktop, and opens the app. After that, use the shortcut.
+**Windows:** double-click **`Start Wrap Renderer.bat`**. The first time, it finds your Python (or installs it automatically with winget), puts a **Wrap Renderer** shortcut on your desktop, and opens the app. After that, use the shortcut.
 
 **Mac:** double-click **`Start Wrap Renderer (Mac).command`**. The first time, macOS may say it can't verify the file. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to the Wrap Renderer message, then confirm. (On macOS 14 or older you can instead right-click the file, choose **Open**, then **Open** again.) If it says you don't have permission to run it, open Terminal, type `chmod +x ` (with a space), drag the file into the window and press Return. The first run sets up a private Python environment (about 30 seconds, needs internet) and puts a **Wrap Renderer** app on your Desktop. Use that from then on. The app lives in the menu bar as **⫼**. The Desktop app points at this folder, so if you move the folder, delete the Desktop app and run the .command again.
 

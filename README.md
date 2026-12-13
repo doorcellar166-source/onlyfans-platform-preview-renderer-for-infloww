@@ -15,4 +15,4 @@ These links always give the newest version. After that it **updates itself**: wh
 
 **Windows, first launch:** if Windows warns about the file, click **More info → Run anyway** (or **Run**). The first run puts a **Wrap Renderer** shortcut on your desktop.
 
-Hotkeys and details: [Windows README](WrapRenderer%20PC/README.md) · [Mac README](WrapRenderer%20MAC/README.md)
+Hotkeys and details: [app README](WrapRenderer/README.md). How it fits together (for contributors): [ARCHITECTURE.md](ARCHITECTURE.md)

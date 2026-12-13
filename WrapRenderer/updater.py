@@ -1,5 +1,5 @@
 """
-Wrap Renderer auto-updater (stdlib only; the same file ships in the PC and Mac folders).
+Wrap Renderer auto-updater (stdlib only; ships in both the Windows and Mac zips).
 
 At launch, wrap_renderer.py calls check_and_install() on a background thread. It:
   1. reads version.json from this folder (release.sh writes it into each release zip),
