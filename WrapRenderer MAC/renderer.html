@@ -582,7 +582,6 @@ function exportHTML(arr){
   });
   const body = S.exportBreaks==='p' ? htmlLines.map(l=>`<p>${l||'<br>'}</p>`).join('') : htmlLines.join('<br>');
   const html = `<meta charset="utf-8">${body}`;
-  $('insExport').textContent = html;
   return html;
 }
 
@@ -665,7 +664,7 @@ function applyFormat(key, val){
    so the pattern survives the Infloww paste). Fine-tunes by making some units a smaller size, never
    larger than the line's own size. Measures in an off-screen copy of the target pane, so it works with
    the pane hidden.
-   Rules (Cellar, 2026-11-26):
+   Rules:
    - Old padding (CENTRE_PAD_CHARS) next to the selection is stripped and rebuilt on both sides.
    - Text before and after the selection: the selection sits midway between them; the total padding
      already there is kept and split evenly ({|    "TEST" |} -> {|   "TEST"  |}).
@@ -966,7 +965,7 @@ function applyFont(id){
 
 /* ==========================================================================
    SYMBOLS PANEL: toolbar "✦ Symbols" opens #symPanel, docked under the toolbar.
-   Symbols tab = SYM_CATS (from aestheticsymbols.me, 2026-12-04; categories as on the site) + "Recently used".
+   Symbols tab = SYM_CATS (from aestheticsymbols.me; categories as on the site) + "Recently used".
    Borders tab = the user's saved blocks (S.borders, styles kept) + DEFAULT_BORDERS (built-in frames and dividers).
    Everything inserts at the editor cursor through the model (modelInsertText / modelReplace), so undo works.
    ========================================================================== */
@@ -1001,7 +1000,7 @@ const DEFAULT_BORDERS = [
   {name:'Dagger label', wrap:['⸸ ', ' ⸸']},
   {name:'Arrow lead-in', wrap:['╰┈➤ ', '']},
   {name:'REC + player bar', wrap:['🔴 REC\n', '\n▶ ━━━━━━━━━━━●───── 🔊']},
-  {name:'DM card', wrap:['┌ 💬 new message\n', '\n└ -my dms EVERY weekend']},
+  {name:'DM card', wrap:['┌ 💬 new message\n', '\n└ your text here']},
   {name:'Ornament rule', text:'──── ⋆⋅💔⋅⋆ ────'},
   {name:'Sparkle divider', text:'🥀𓂃˖˳·˖ ִֶָ ⋆ 🖤 ⋆ ִֶָ˖·˳˖𓂃 ִֶָ🥀'},
   {name:'Choice list opener', text:'╭┈──────────'},
@@ -1297,7 +1296,7 @@ function buildCalibration(){
   const tag=(p,lv)=>S.measured[p]&&S.measured[p][lv] ? '<span class="tag m">measured</span>' : `<span class="tag u">assumed${p==='mobile'?' = Infloww':''}</span>`;
   $('calBody').innerHTML = `
     <h3>Font sizes (px)</h3>
-    <p class="note">Infloww sizes are measured from your TEST message. On the phone, Medium and Large were measured and matched Infloww exactly, so Smallest/Small/Largest are assumed to match too — a phone screenshot of the TEST message would confirm. PC (OnlyFans web) Medium = default and Large were measured from a chat screenshot; the other three are guesses.</p>
+    <p class="note">Infloww sizes were measured from a test message. On the phone, Medium and Large were measured and matched Infloww exactly, so Smallest/Small/Largest are assumed to match too. PC (OnlyFans web) Medium = default and Large were measured from a chat screenshot; the other three are guesses.</p>
     <table class="cal"><tr><th>Level</th><th>Infloww</th><th>PC</th><th>Mobile</th></tr>
     ${LEVELS.map(lv=>`<tr><td>${LEVEL_LABEL[lv]}</td>
       <td><input type="number" step="0.5" data-k="sizes.infloww.${lv}" value="${S.sizes.infloww[lv]}">${tag('infloww',lv)}</td>
@@ -1350,7 +1349,7 @@ window.hostState = function(st){   // called by Python on hotkey/tray changes
   hostState = st;
   $('gInf').classList.toggle('on', !!st.infloww); $('gPC').classList.toggle('on', !!st.pc); $('gMob').classList.toggle('on', !!st.mobile);
   const msgs=[]; if(!('pc' in st)) msgs.push('An older copy of the app is still running, so PC guides will not work. Quit it from the tray / menu bar, then reopen.');
-  if(st.hotkeyErrors && st.hotkeyErrors.length) msgs.push('Hotkeys in use elsewhere: '+st.hotkeyErrors.join(', ')+' (close wrap_overlay.exe?)');
+  if(st.hotkeyErrors && st.hotkeyErrors.length) msgs.push('Hotkeys in use elsewhere: '+st.hotkeyErrors.join(', ')+' (another app may be using them)');
   $('hostNote').textContent = msgs.join(' '); $('hostNote').className = msgs.length?'err':'';
   const before=S.inflowwWidth; syncInflowwFromHost();
   if(before!==S.inflowwWidth){ applyPaneVars(); refresh(); if($('calDrawer').classList.contains('open')) buildCalibration(); }

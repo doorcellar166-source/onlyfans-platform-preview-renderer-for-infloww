@@ -3,7 +3,7 @@
 #   Usage (Git Bash, from this folder):  ./release.sh 1.3.0 "What changed, one line per item"
 # Builds WrapRenderer-Windows.zip and WrapRenderer-Mac.zip from the committed code (main must be
 # pushed and clean) and makes them the latest release. The README download links always point to
-# the latest release, so coworkers' links never change.
+# the latest release, so download links never change.
 # The Mac zip is built with core.autocrlf=false so the .command launcher keeps LF line endings
 # and its executable bit; without that it will not run on a Mac.
 set -euo pipefail

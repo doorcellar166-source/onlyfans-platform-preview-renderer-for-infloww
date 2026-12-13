@@ -1,6 +1,6 @@
 __pycache__/
 *.pyc
 
-# Private working data: creator captions, outputs and logs (never publish)
+# Local working folders (not part of the app)
 Claude outputs/
 format_skill/

@@ -41,7 +41,7 @@ Use this before replacing or hooking into any piece. Every function lists who ca
 | `classToken(tok)` | `resolveStyle` | `SIZE_CTX`, `SIZE_WORDS`. **Edit this to map Infloww's real class names** |
 | `classifyColor(str)` | `resolveStyle` | `parseColor` (canvas normaliser) |
 | `runsHTML(arr)` / `spanFor` | `renderEditor`, `renderPane` | `same`, `esc` |
-| `exportHTML(arr)` | `copyAll`, `exportSelection` (Ctrl+C / Ctrl+X) | `S.exportBreaks`, `S.exportInlineStyles`, `S.learned`, `PALETTE.infloww`, `S.sizes.infloww`; writes `#insExport` |
+| `exportHTML(arr)` | `copyAll`, `exportSelection` (Ctrl+C / Ctrl+X) | `S.exportBreaks`, `S.exportInlineStyles`, `S.learned`, `PALETTE.infloww`, `S.sizes.infloww` |
 | `renderEditor()` | `modelReplace`, `applyFormat`, `restore`, input normaliser, boot | `runsHTML` |
 | `getSel()` / `setSel()` / `indexAt()` / `pointAt()` | every model op, `updateToolbar`, selectionchange | `walk` (counting must match the model) |
 | `modelReplace` / `modelInsertText` | `beforeinput` (Enter, pending-style typing), `doPaste`, cut | `renderEditor`, `setSel`, `refresh` |
@@ -81,7 +81,7 @@ Both `overlay_win.Overlay` and `overlay_mac.Overlay` (and `NullOverlay`) impleme
 | `App._watch` | `open_window` | shows the "still in tray" balloon when the window closes |
 | `App.quit` | tray Quit, Ctrl+Shift+F8 | closes the window, `Overlay.stop`, deletes `running.json` |
 
-## Centre button (added 2026-11-26)
+## Centre button
 
 Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E as a block. Code block "CENTRE BUTTON" in `renderer.html`, just above `/* ---- editor events ---- */`.
 
@@ -97,15 +97,15 @@ Toolbar `#tbCentre` ("⇔ Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E
 - **Mobile/PC compromise later:** replace `centreWidth()` and `centreMeasure()` (and the box in `centreBox()`) so they measure the panes you want and return a combined figure. The rest stays as is.
 - **New padding character:** add it to `CENTRE_PAD_CHARS` so old padding of that kind gets stripped. The unit it *writes* is the `'\u200e '` string in `centrePad` and `centreUnitWidths`.
 - The padding relies on `exportHTML()` writing a single space between two non-space characters as a plain space. If that run logic changes, check that the U+200E+space pattern still survives the Infloww paste.
-- `render.py` (format skill) loads this file. The new globals all start with `centre`; renaming them does not affect `render.py`.
+- External scripts may load this file and read its globals. The centre globals all start with `centre`, so renaming them does not affect anything outside this feature.
 
-## Symbols panel (added 2026-12-04)
+## Symbols panel
 
 Toolbar `#tbSym` ("✦ Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers).
 
 | Function / const | Called by | Depends on |
 |---|---|---|
-| `SYM_CATS` | `symCats` | `[name, [symbols]]` scraped from aestheticsymbols.me on 2026-12-04 (17 categories, 795 symbols, site order; HTML whitespace collapsed to one space) |
+| `SYM_CATS` | `symCats` | `[name, [symbols]]` scraped from aestheticsymbols.me (17 categories, 795 symbols, site order; HTML whitespace collapsed to one space) |
 | `DEFAULT_BORDERS` | `renderBorders`, panel click | Built-in borders listed under **Defaults**. `wrap:[before, after]` goes around the selection; `text` is a plain block |
 | `initSymbols()` | `boot` | Wires all panel events (delegated on `#symPanel` / `#symMain`), drops invalid `S.borders` |
 | `symOpen(on, fromKeyboard)` | `#tbSym`, `#symClose`, Esc in the panel | `renderSymPanel` |
