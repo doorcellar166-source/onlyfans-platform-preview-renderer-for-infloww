@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wrap Renderer</title>
-<!-- Roboto 400/700 normal+italic as data-URI woff2 (file:// pages can't load font files directly) -->
+<!-- Roboto 400/700 normal+italic (message text) and Manrope 400-700 (app chrome) as data-URI woff2 (file:// pages can't load font files directly) -->
 <link rel="stylesheet" href="roboto.css">
 <style>
 /* ==========================================================================
@@ -23,7 +23,7 @@
   --red:#FF4D4D; --green:#3DD68C; --cyan:#3BC9FF; --warn:#F5B942; --warnTx:#F5B942; --ok:#3DD68C; --danger:#FF4D4D;
   --tagMbg:rgba(61,214,140,.14); --tagMtx:#3DD68C; --tagUbg:rgba(245,185,66,.16); --tagUtx:#F5B942;
   --font: Roboto, sans-serif;  /* same as OnlyFans web: symbol fallback depends on this exact list, do not add fonts */
-  --ui: "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;
+  --ui: Manrope,"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;   /* app chrome only; Manrope is embedded in roboto.css */
   /* message editor and border previews: they follow the app theme the way the previews follow their own appearance */
   --edBg:#242529; --edBd:rgba(255,255,255,.06); --edDef:#F6F7F8; --edGrey:#8A96A3; --edBlue:#45ADED; --edPh:#6E6E76;
   color-scheme:dark;
@@ -1676,6 +1676,7 @@ async function boot(){
     window.addEventListener('pagehide', ()=>{ try{ navigator.sendBeacon('/api/closed?t='+encodeURIComponent(token)); }catch(e){} });
   }
   try{ await document.fonts.load('400 16px Roboto'); await document.fonts.load('700 16px Roboto'); await document.fonts.load('italic 400 16px Roboto'); }catch(e){}
+  document.fonts.load('600 13px Manrope').then(layoutPreviews, ()=>{});   // chrome font: only the ruler labels depend on it
   applyPaneVars(); renderEditor(); refresh();
 }
 window.addEventListener('load', boot);
