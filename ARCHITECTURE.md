@@ -112,22 +112,29 @@ Toolbar `#tbCentre` ("Centre"), Ctrl+E per line, Shift+click or Ctrl+Shift+E as 
 
 ## Symbols panel
 
-Toolbar `#tbSym` ("Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers).
+Toolbar `#tbSym` ("Symbols") opens `#symPanel`, docked between `#tb` and `#edWrap` (drag its bottom-right corner to resize). Code block "SYMBOLS PANEL" in `renderer.html`, just above the TOOLBAR block. Started from `boot()` → `initSymbols()` after `loadSettings()`. The Borders tab has two collections: **My borders** (the user's saved blocks) and **Defaults** (built-in frames and dividers). The Symbols tab starts with **★ Favorites**. `#symSave`, under the tabs, saves the editor selection: a favorite symbol or a border, depending on the open tab.
+
+A favorite or saved border can have one category (`cat`). It shows in that category as well as in Favorites / My borders. The user's own categories are not stored separately: they exist while an item uses them.
 
 | Function / const | Called by | Depends on |
 |---|---|---|
 | `SYM_CATS` | `symCats` | `[name, [symbols]]` scraped from aestheticsymbols.me (17 categories, 795 symbols, site order; HTML whitespace collapsed to one space) |
 | `DEFAULT_BORDERS` | `renderBorders`, panel click | Built-in borders listed under **Defaults**. `wrap:[before, after]` goes around the selection; `text` is a plain block |
-| `initSymbols()` | `boot` | Wires all panel events (delegated on `#symPanel` / `#symMain`), drops invalid `S.borders` |
+| `initSymbols()` | `boot` | Wires all panel events (delegated on `#symPanel` / `#symMain`), drops invalid `S.borders` / `S.symFavs` |
 | `symOpen(on, fromKeyboard)` | `#tbSym`, `#symClose`, Esc in the panel | `renderSymPanel` |
 | `renderSymPanel()` / `renderSymGrid(cat)` / `renderBorders(cat)` | open, tab/category change, save/delete/import | `symCats`, `runsHTML` (saved-border previews), `esc` |
+| `symCats()` / `bdCats()` / `renderSymCats()` | `renderSymPanel`, `toggleFav` | Build and draw the category list; `renderSymCats` returns the open category |
+| `toggleFav(text)` / `syncStars()` | tile star, F key on a tile | `S.symFavs`. The grid is not redrawn, so a second click restores a removed favorite with its category (`favRemoved`) |
+| `saveSymbol()` | `#symSave` on the Symbols tab | Selection as plain text, one line only; opens Favorites |
+| `catSelect` / `setCat` / `newCat` / `cleanCat` | category picker in Favorites and on border cards | `cleanCat` reuses names that differ only in case and refuses the built-in collection names |
 | `symTarget()` | every insert | `getSel` or `lastEdSel` (focus may be in the panel), `setSel` |
 | `insertSymbol(text)` | grid click | `modelInsertText` (caret style, no Unicode-font conversion); adds to `S.symRecent` |
 | `insertStyled(arr)` | saved-border click | `pushHistory`, `modelReplace` (keeps the saved sizes/colours) |
 | `insertWrap(before, after)` | Defaults wrap borders | `textToChars` in the caret style without bold/italic; a rule ending/starting with a line break is given its own line |
-| `saveBorder()` / `exportBorders()` / `importBorders(file)` / `validBorder(x)` | My borders bar | `S.borders`, `saveSettingsSoon` |
+| `saveBorder()` | `#symSave` on the Borders tab | `S.borders`, `saveSettingsSoon` |
+| `exportBorders()` / `importBorders(file)` / `validBorder(x)` / `validFav(x)` | My borders bar | `S.borders` and `S.symFavs`; files from older versions (borders only) still import |
 
-- **Stored in settings** (`S`, so the desktop host's settings file or localStorage): `symRecent` (24 max), `symCat`, `bdCat`, `borders: [{name, chars:[{t,s,c,b,i}]}]`. Calibration reset keeps `borders` and `symRecent`.
+- **Stored in settings** (`S`, so the desktop host's settings file or localStorage): `symRecent` (24 max), `symCat`, `bdCat`, `symFavs: [{t, cat?}]`, `borders: [{name, chars:[{t,s,c,b,i}], cat?}]`. Calibration reset keeps `borders`, `symFavs` and `symRecent`.
 - **Keyboard:** tabs use Left/Right; the category list and the grid are one Tab stop each (roving `tabindex`), Up/Down in categories, arrows/Home/End in the grid; Esc closes and returns focus. Mouse clicks inside the panel `preventDefault` on mousedown so the editor keeps its cursor.
 - **New symbol category:** add a `[name, [...]]` entry to `SYM_CATS`. **New default border:** add to `DEFAULT_BORDERS`.
 

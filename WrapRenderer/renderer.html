@@ -130,7 +130,7 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 .swb.on .sw{outline:1.5px solid var(--tx);outline-offset:2px}
 
 /* ---------- symbols panel (toolbar "Symbols") ---------- */
-#symPanel{display:flex;flex-direction:column;flex:none;height:260px;min-height:150px;max-height:70vh;resize:vertical;overflow:hidden;margin:0 12px 8px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
+#symPanel{display:flex;flex-direction:column;flex:none;height:300px;min-height:150px;max-height:70vh;resize:vertical;overflow:hidden;margin:0 12px 8px;border-radius:14px;background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
 #symPanel[hidden]{display:none}
 #symHead{display:flex;align-items:center;gap:2px;padding:0 4px 0 8px;border-bottom:1px solid var(--bd);flex:none}
 #symHead [role=tab]{height:36px;background:none;box-shadow:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:0 10px;color:var(--mut);font-weight:600}
@@ -139,14 +139,27 @@ kbd{font:11px/1 ui-monospace,Consolas,monospace;background:var(--s2);box-shadow:
 #symHead .meta{color:var(--dim);font-size:12px;margin-right:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #symClose{width:28px;height:28px;padding:0;justify-content:center;color:var(--mut);font-size:13px}
 #symClose:hover{color:var(--tx)}
+#symBar{display:flex;flex:none;padding:6px 8px;border-bottom:1px solid var(--bd)}
 #symBody{display:flex;flex:1;min-height:0}
 #symCats{width:128px;flex:none;overflow:auto;border-right:1px solid var(--bd);padding:6px}
 .symCat{display:flex;justify-content:space-between;gap:6px;width:100%;height:28px;padding:0 8px;border-radius:7px;color:var(--mut);font-size:12.5px;overflow:hidden}
+.symCat .c{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .symCat .n{color:var(--dim);font-size:11px}
 .symCat:hover{color:var(--tx)}
 .symCat.on{color:var(--tx);background:var(--segOn);box-shadow:var(--segOnSh)}
 #symMain{flex:1;overflow:auto;padding:10px;min-width:0}
-.symGrid{display:flex;flex-wrap:wrap;gap:5px}
+.symGrid{display:flex;flex-wrap:wrap;gap:7px}
+.symCell{position:relative;display:inline-flex;max-width:100%}
+.symCell .symItem{max-width:100%;overflow:hidden}
+/* favorite star on a tile's corner: shown on hover or keyboard focus, always when it is a favorite; clickable only while the tile is hovered */
+#symMain .symFav{position:absolute;top:-7px;right:-7px;z-index:1;width:18px;height:18px;min-width:0;padding:0;justify-content:center;border-radius:50%;font-size:11px;line-height:1;color:var(--mut);background:var(--segOn);box-shadow:0 0 0 1px var(--bdS);opacity:0;pointer-events:none}
+#symMain .symCell:hover .symFav{opacity:1;pointer-events:auto}
+#symMain .symCell:focus-within .symFav,#symMain .symFav.on{opacity:1}
+#symMain .symFav.on,#symMain .symFav:hover{color:var(--acc)}
+.symCell:has(.catSel,.catNew) .symItem{border-radius:9px 0 0 9px}
+.symCell .catSel{width:24px;height:38px;padding:0 0 0 4px;border-radius:0 9px 9px 0}
+.symCell .catNew{width:120px;height:38px;border-radius:0 9px 9px 0}
+.bdMeta .catSel,.bdMeta .catNew{width:104px;flex:none;height:26px;font-size:12px;padding:0 4px}
 .symItem{min-width:38px;height:38px;padding:0 9px;justify-content:center;border-radius:9px;font-family:var(--font);font-size:18px;line-height:1;white-space:pre;color:var(--tx);background:var(--s2);box-shadow:inset 0 0 0 1px var(--bd)}
 .symItem:hover{background:var(--s3);box-shadow:inset 0 0 0 1px var(--bdS)}
 .symItem:active{transform:scale(.94)}
@@ -499,11 +512,12 @@ table.cal th{color:var(--mut);font-weight:500}
         <span class="meta" id="symHint">Click to insert at the cursor</span>
         <button type="button" id="symClose" aria-label="Close symbols panel" title="Close (Esc)">&#10005;</button>
       </div>
+      <div id="symBar"><button type="button" class="pri" id="symSave"></button></div>
       <div id="symBody">
         <nav id="symCats" aria-label="Symbol categories"></nav>
         <div id="symMain" role="tabpanel" aria-labelledby="symTabSym"></div>
       </div>
-      <input type="file" id="bdFile" accept=".json,application/json" aria-label="Borders file to import" hidden>
+      <input type="file" id="bdFile" accept=".json,application/json" aria-label="Saved borders and symbols file to import" hidden>
     </div>
     <div id="edWrap"><div id="ed" contenteditable="true" spellcheck="false"></div></div>
     <div id="edFoot">
@@ -635,7 +649,8 @@ const DEFAULTS = {
   panes: { infloww:true, pc:true, mobile:true },   // which preview panes are shown; hidden ones drop out of the wrap comparison
   draft: null,
   symRecent: [], symCat: null, bdCat: null,   // symbols panel: recently used, last category per tab
-  borders: [],               // saved border blocks: [{name, chars:[{t,s,c,b,i}]}]
+  symFavs: [],               // favorite symbols: [{t, cat?}]
+  borders: [],               // saved border blocks: [{name, chars:[{t,s,c,b,i}], cat?}]
 };
 const PALETTE = { // export colours = Infloww (dark) values
   infloww: {def:'#F6F7F8', grey:'#8A96A3', blue:'#45ADED'},
@@ -1233,7 +1248,8 @@ function applyFont(id){
 
 /* ==========================================================================
    SYMBOLS PANEL: toolbar "✦ Symbols" opens #symPanel, docked under the toolbar.
-   Symbols tab = SYM_CATS (from aestheticsymbols.me; categories as on the site) + "Recently used".
+   Symbols tab = Favorites (S.symFavs) + "Recently used" + SYM_CATS (from aestheticsymbols.me; categories as on the site).
+   A favorite or saved border may have one category (cat). It shows there as well; the user's own categories exist only while something is in them.
    Borders tab = the user's saved blocks (S.borders, styles kept) + DEFAULT_BORDERS (built-in frames and dividers).
    Everything inserts at the editor cursor through the model (modelInsertText / modelReplace), so undo works.
    ========================================================================== */
@@ -1275,12 +1291,20 @@ const DEFAULT_BORDERS = [
 ];
 const SYM_RECENT_MAX = 24;
 const BD_CATS = ['My borders', 'Defaults'];
+const FAV_CAT = '★ Favorites', RECENT_CAT = 'Recently used';
 let symTab = 'sym';   // 'sym' | 'bd'
 let symList = [];     // symbols in the grid now (buttons carry an index into it)
 
+const ownCats = list => [...new Set(list.map(x=>x.cat).filter(Boolean))];   // categories the user's items are in
 function symCats(){
   const r = (S.symRecent||[]).filter(x=>typeof x==='string' && x);
-  return r.length ? [['Recently used', r], ...SYM_CATS] : SYM_CATS;
+  const inCat = (c, list)=>[...S.symFavs.filter(f=>f.cat===c && !list.includes(f.t)).map(f=>f.t), ...list];
+  return [[FAV_CAT, S.symFavs.map(f=>f.t)], ...(r.length ? [[RECENT_CAT, r]] : []),
+    ...ownCats(S.symFavs).filter(c=>!SYM_CATS.some(k=>k[0]===c)).map(c=>[c, inCat(c, [])]),
+    ...SYM_CATS.map(([c, list])=>[c, inCat(c, list)])];
+}
+function bdCats(){
+  return [[BD_CATS[0], S.borders.length], ...ownCats(S.borders).map(c=>[c, S.borders.filter(b=>b.cat===c).length]), [BD_CATS[1], DEFAULT_BORDERS.length]];
 }
 function symOpen(on, fromKeyboard){
   const p=$('symPanel'), b=$('tbSym');
@@ -1321,29 +1345,100 @@ function renderSymPanel(){
   document.querySelectorAll('#symHead [role=tab]').forEach(t=>{
     const on=t.dataset.tab===symTab; t.setAttribute('aria-selected', String(on)); t.tabIndex=on?0:-1;
   });
-  const cats = symTab==='sym' ? symCats().map(c=>[c[0], c[1].length]) : BD_CATS.map(c=>[c, c===BD_CATS[0] ? S.borders.length : DEFAULT_BORDERS.length]);
-  let cur = symTab==='sym' ? S.symCat : S.bdCat;
-  if(!cats.some(c=>c[0]===cur)) cur=cats[0][0];
-  $('symCats').innerHTML = cats.map(([c,n])=>`<button type="button" class="symCat${c===cur?' on':''}" data-cat="${esc(c)}" aria-pressed="${c===cur}" tabindex="${c===cur?0:-1}">${esc(c)}<span class="n">${n}</span></button>`).join('');
-  $('symCats').setAttribute('aria-label', symTab==='sym' ? 'Symbol categories' : 'Border collections');
+  const cur = renderSymCats();
+  $('symSave').textContent = symTab==='sym' ? '＋ Add selection to favorites' : '＋ Save selection as border';
+  $('symSave').title = symTab==='sym' ? 'Adds the text highlighted in the message to your favorite symbols' : 'Saves the selected text with its sizes and colours';
   $('symMain').setAttribute('aria-labelledby', symTab==='sym' ? 'symTabSym' : 'symTabBd');
   if(symTab==='sym') renderSymGrid(cur); else renderBorders(cur);
 }
+// Draws the category list and returns the open category.
+function renderSymCats(){
+  const cats = symTab==='sym' ? symCats().map(c=>[c[0], c[1].length]) : bdCats();
+  let cur = symTab==='sym' ? S.symCat : S.bdCat;
+  if(!cats.some(c=>c[0]===cur)) cur=(cats.find(c=>c[1]) || cats[0])[0];
+  $('symCats').innerHTML = cats.map(([c,n])=>`<button type="button" class="symCat${c===cur?' on':''}" data-cat="${esc(c)}" aria-pressed="${c===cur}" tabindex="${c===cur?0:-1}"><span class="c">${esc(c)}</span><span class="n">${n}</span></button>`).join('');
+  $('symCats').setAttribute('aria-label', symTab==='sym' ? 'Symbol categories' : 'Border collections');
+  return cur;
+}
 function renderSymGrid(cat){
   symList = (symCats().find(c=>c[0]===cat) || [null, []])[1];
+  if(!symList.length){ $('symMain').innerHTML = `<p class="symEmpty">No favorites yet. Click the ☆ on any symbol, or highlight one in the message and click <b>Add selection to favorites</b>.</p>`; return; }
   $('symMain').innerHTML = `<div class="symGrid" role="group" aria-label="${esc(cat)}">` +
-    symList.map((s,i)=>`<button type="button" class="symItem" data-i="${i}" tabindex="${i?-1:0}" title="Insert ${esc(s)}">${esc(s)}</button>`).join('') + '</div>';
+    symList.map((s,i)=>`<span class="symCell"><button type="button" class="symItem" data-i="${i}" tabindex="${i?-1:0}" aria-keyshortcuts="F" title="Insert ${esc(s)}">${esc(s)}</button>` +
+      (cat===FAV_CAT ? catSelect(S.symFavs[i], i) : '') + `<button type="button" class="symFav" data-i="${i}" tabindex="-1"></button></span>`).join('') + '</div>';
+  syncStars();
+}
+function syncStars(){
+  const favs = new Set(S.symFavs.map(f=>f.t));
+  document.querySelectorAll('#symMain .symFav').forEach(b=>{
+    const on=favs.has(symList[+b.dataset.i]), label=on ? 'Remove from favorites' : 'Add to favorites';
+    b.classList.toggle('on', on); b.textContent=on ? '★' : '☆'; b.title=label; b.setAttribute('aria-label', label); b.setAttribute('aria-pressed', String(on));
+  });
+}
+// The grid is not redrawn, so a symbol removed by mistake stays on screen and a second click brings it back with its category.
+const favRemoved = new Map();
+function toggleFav(text){
+  const i=S.symFavs.findIndex(f=>f.t===text);
+  if(i>=0) favRemoved.set(text, S.symFavs.splice(i, 1)[0]); else S.symFavs.unshift(favRemoved.get(text) || {t:text});
+  saveSettingsSoon(); renderSymCats(); syncStars();
+  toast(i>=0 ? 'Removed from favorites' : 'Added to favorites');
+}
+function saveSymbol(){
+  syncFromDom();
+  const s = getSel() || lastEdSel;
+  const text = s ? plainText(chars.slice(s[0], s[1])).replace(/^[ \n]+|[ \n]+$/g, '') : '';
+  if(!text.trim()){ toast('Highlight the symbol in the message first'); return; }
+  if(text.includes('\n')){ toast('That is more than one line. Save it in the Borders tab'); return; }
+  const had = S.symFavs.some(f=>f.t===text);
+  if(!had) S.symFavs.unshift({t:text});
+  S.symCat = FAV_CAT; saveSettingsSoon(); renderSymPanel(); $('symMain').scrollTop=0;
+  toast(had ? 'Already in favorites' : 'Added to favorites');
+}
+
+/* Category picker on a favorite or saved border. i = its index in S.symFavs / S.borders. */
+const catItems = ()=>symTab==='sym' ? S.symFavs : S.borders;
+const catNames = ()=>symTab==='sym' ? [...new Set([...ownCats(S.symFavs), ...SYM_CATS.map(c=>c[0])])] : ownCats(S.borders);
+function catSelect(item, i){
+  const cur=item.cat||'';
+  return `<select class="catSel" data-i="${i}" aria-label="Category" title="Category: ${esc(cur||'none')}"><option value="">No category</option>` +
+    catNames().map(c=>`<option value="=${esc(c)}"${c===cur?' selected':''}>${esc(c)}</option>`).join('') + '<option value="new">New category…</option></select>';
+}
+// Tidy a category name and reuse an existing one that differs only in case. '' if it is empty or a built-in collection's name.
+function cleanCat(name, names){
+  const n=Array.from(String(name||'').replace(/\s+/g,' ').trim()).slice(0, 24).join('').trim(), low=n.toLowerCase();
+  if([FAV_CAT, 'Favorites', RECENT_CAT, ...BD_CATS].some(c=>c.toLowerCase()===low)) return '';
+  return names.find(c=>c.toLowerCase()===low) || n;
+}
+function setCat(item, cat){
+  if(cat) item.cat=cat; else delete item.cat;
+  saveSettingsSoon(); renderSymPanel();
+  const el=document.querySelector(`#symMain .catSel[data-i="${catItems().indexOf(item)}"]`); if(el) el.focus();
+}
+function newCat(sel, item){
+  const inp=document.createElement('input'); let done=false;
+  inp.type='text'; inp.className='catNew'; inp.maxLength=24; inp.placeholder='Category name'; inp.setAttribute('aria-label', 'New category name');
+  const finish=ok=>{
+    if(done) return; done=true;
+    const cat=ok ? cleanCat(inp.value, catNames()) : '';
+    if(ok && inp.value.trim() && !cat) toast('That name is already used by the panel');
+    setCat(item, cat || item.cat);
+  };
+  inp.addEventListener('keydown', e=>{
+    if(e.key==='Enter' || e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); finish(e.key==='Enter'); }
+  });
+  inp.addEventListener('blur', ()=>{ if(inp.isConnected) finish(true); });
+  sel.replaceWith(inp); inp.focus();
 }
 function renderBorders(cat){
   let h='';
-  if(cat===BD_CATS[0]){
-    h += `<div class="bdBar"><button type="button" class="pri" id="bdSave" title="Saves the selected text with its sizes and colours">＋ Save selection as border</button><span class="sp"></span>` +
-         `<button type="button" id="bdExport" ${S.borders.length?'':'disabled'} title="Download your borders as a file, to move them to another computer">Export</button>` +
-         `<button type="button" id="bdImport" title="Add borders from an exported file">Import</button></div>`;
+  if(cat!==BD_CATS[1]){   // My borders, or one of the user's own categories
+    if(cat===BD_CATS[0]) h += `<div class="bdBar"><span class="sp"></span>` +
+         `<button type="button" id="bdExport" ${S.borders.length || S.symFavs.length?'':'disabled'} title="Download your borders and favorite symbols as a file, to move them to another computer">Export</button>` +
+         `<button type="button" id="bdImport" title="Add borders and favorite symbols from an exported file">Import</button></div>`;
     if(!S.borders.length) h += `<p class="symEmpty">No saved borders yet. Highlight a border in the message, then click <b>Save selection as border</b>. Its sizes and colours are kept.</p>`;
-    else h += '<div class="bdList">' + S.borders.map((bd,i)=>
+    else h += '<div class="bdList">' + S.borders.map((bd,i)=>cat!==BD_CATS[0] && bd.cat!==cat ? '' :
       `<div class="bdCard"><button type="button" class="bdIns" data-my="${i}" title="Insert at the cursor"><div class="bdPrev">${runsHTML(bd.chars)}</div></button>` +
-      `<div class="bdMeta"><input type="text" class="bdName" data-my="${i}" value="${esc(bd.name)}" aria-label="Name of border ${i+1}" title="Click to rename">` +
+      `<div class="bdMeta"><input type="text" class="bdName" data-my="${i}" value="${esc(bd.name)}" aria-label="Name of border ${i+1}" title="Click to rename">` + catSelect(bd, i) +
       `<button type="button" class="bdDel" data-my="${i}" aria-label="Delete border ${esc(bd.name)}" title="Delete">✕</button></div></div>`).join('') + '</div>';
   } else {
     h += `<p class="symNote">Built-in frames and dividers. Highlight text first and the frame goes around it.</p>`;
@@ -1363,36 +1458,41 @@ function saveBorder(){
   const part = chars.slice(s[0], s[1]).map(c=>({t:c.t, ...pick(c)}));
   const first = (plainText(part).split('\n').find(l=>l.trim()) || 'Border').trim();
   S.borders.push({name: Array.from(first).slice(0, 24).join(''), chars: part});
-  saveSettingsSoon(); renderSymPanel();
+  S.bdCat = BD_CATS[0]; saveSettingsSoon(); renderSymPanel();
   const inp=[...document.querySelectorAll('.bdName')].pop(); if(inp){ inp.focus(); inp.select(); }
   toast('Border saved. Type a name for it if you like.');
 }
 function validBorder(x){
   return x && typeof x.name==='string' && Array.isArray(x.chars) && x.chars.length && x.chars.every(c=>c && typeof c.t==='string');
 }
+function validFav(x){ return x && typeof x.t==='string' && x.t.trim() && !x.t.includes('\n'); }
 function exportBorders(){
-  const blob = new Blob([JSON.stringify({wrapRendererBorders:1, borders:S.borders}, null, 1)], {type:'application/json'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wrap-renderer-borders.json';
+  const blob = new Blob([JSON.stringify({wrapRendererBorders:1, borders:S.borders, symbols:S.symFavs}, null, 1)], {type:'application/json'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='wrap-renderer-saved.json';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href), 2000);
 }
 function importBorders(file){
   file.text().then(txt=>{
-    const list = (JSON.parse(txt).borders || []).filter(validBorder);
-    const key = b=>plainText(b.chars)+'|'+b.name;
-    const have = new Set(S.borders.map(key)); let n=0;
-    for(const b of list){ if(!have.has(key(b))){ S.borders.push({name:b.name, chars:b.chars.map(c=>({t:c.t, ...pick({...plainStyle(), ...c})}))}); n++; } }
-    saveSettingsSoon(); renderSymPanel(); toast(n ? `Imported ${n} border${n>1?'s':''}` : 'No new borders in that file');
-  }).catch(()=>toast('That file is not a borders export'));
+    const data = JSON.parse(txt), list = (data.borders || []).filter(validBorder), syms = (data.symbols || []).filter(validFav);
+    const key = b=>plainText(b.chars)+'|'+b.name, withCat = (o, cat, names)=>{ const c=cleanCat(cat, names); return c ? {...o, cat:c} : o; };
+    const have = new Set(S.borders.map(key)), haveSym = new Set(S.symFavs.map(f=>f.t)); let n=0, m=0;
+    for(const b of list){ if(!have.has(key(b))){ S.borders.push(withCat({name:b.name, chars:b.chars.map(c=>({t:c.t, ...pick({...plainStyle(), ...c})}))}, b.cat, ownCats(S.borders))); n++; } }
+    for(const f of syms){ if(!haveSym.has(f.t)){ haveSym.add(f.t); S.symFavs.push(withCat({t:f.t}, f.cat, [...ownCats(S.symFavs), ...SYM_CATS.map(c=>c[0])])); m++; } }
+    saveSettingsSoon(); renderSymPanel();
+    const got = [n && `${n} border${n>1?'s':''}`, m && `${m} symbol${m>1?'s':''}`].filter(Boolean).join(' and ');
+    toast(got ? 'Imported '+got : 'Nothing new in that file');
+  }).catch(()=>toast('That file is not a Wrap Renderer export'));
 }
 
 function initSymbols(){
   S.borders = (S.borders||[]).filter(validBorder);
+  S.symFavs = (S.symFavs||[]).filter(validFav);
   const p=$('symPanel'), main=$('symMain');
   $('tbSym').addEventListener('mousedown', e=>e.preventDefault());
   $('tbSym').onclick = e=>symOpen(undefined, e.detail===0);
   $('symClose').onclick = e=>symOpen(false, e.detail===0);
   // Mouse clicks must not take focus from the editor, or the cursor position is lost.
-  p.addEventListener('mousedown', e=>{ if(e.target.closest('.symItem,.bdIns,.symCat,[role=tab],#bdSave,#symClose')) e.preventDefault(); });
+  p.addEventListener('mousedown', e=>{ if(e.target.closest('.symItem,.symFav,.bdIns,.symCat,[role=tab],#symSave,#symClose')) e.preventDefault(); });
   p.addEventListener('keydown', e=>{
     if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); symOpen(false, true); return; }
     const tab=e.target.closest('[role=tab]');
@@ -1404,6 +1504,7 @@ function initSymbols(){
       all[(all.indexOf(cat) + (e.key==='ArrowDown'?1:-1) + all.length) % all.length].click();   // keyboard click refocuses it
     }
     const it=e.target.closest('.symItem');
+    if(it && e.key.toLowerCase()==='f' && !e.ctrlKey && !e.metaKey && !e.altKey){ e.preventDefault(); toggleFav(symList[+it.dataset.i]); return; }
     if(it && ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key)){
       e.preventDefault(); const all=[...main.querySelectorAll('.symItem')], i=all.indexOf(it); let n=it;
       if(e.key==='ArrowLeft') n=all[Math.max(0,i-1)]; else if(e.key==='ArrowRight') n=all[Math.min(all.length-1,i+1)];
@@ -1418,6 +1519,7 @@ function initSymbols(){
     }
   });
   $('symHead').addEventListener('click', e=>{ const t=e.target.closest('[role=tab]'); if(t){ symTab=t.dataset.tab; renderSymPanel(); } });
+  $('symSave').onclick = ()=>symTab==='sym' ? saveSymbol() : saveBorder();
   $('symCats').addEventListener('click', e=>{
     const c=e.target.closest('.symCat'); if(!c) return;
     if(symTab==='sym') S.symCat=c.dataset.cat; else S.bdCat=c.dataset.cat;
@@ -1426,6 +1528,8 @@ function initSymbols(){
   });
   main.addEventListener('click', e=>{
     const kb = e.detail===0, back = el=>{ if(kb && el && el.isConnected) el.focus(); };
+    const fav=e.target.closest('.symFav');
+    if(fav){ toggleFav(symList[+fav.dataset.i]); return; }
     const it=e.target.closest('.symItem');
     if(it){ insertSymbol(symList[+it.dataset.i]); back(it); return; }
     const ins=e.target.closest('.bdIns');
@@ -1439,11 +1543,18 @@ function initSymbols(){
       if(!del.classList.contains('arm')){ del.classList.add('arm'); del.textContent='Delete?'; setTimeout(()=>{ if(del.isConnected){ del.classList.remove('arm'); del.textContent='✕'; } }, 3000); return; }
       S.borders.splice(+del.dataset.my, 1); saveSettingsSoon(); renderSymPanel(); toast('Border deleted'); return;
     }
-    if(e.target.id==='bdSave') saveBorder();
-    else if(e.target.id==='bdExport') exportBorders();
+    if(e.target.id==='bdExport') exportBorders();
     else if(e.target.id==='bdImport') $('bdFile').click();
   });
   main.addEventListener('change', e=>{
+    const sel=e.target.closest('.catSel');
+    if(sel){
+      // in Favorites a symbol unstarred a moment ago is still on screen: picking a category makes it a favorite again
+      let item = symTab==='bd' ? S.borders[+sel.dataset.i] : S.symFavs.find(f=>f.t===symList[+sel.dataset.i]);
+      if(!item){ item={t:symList[+sel.dataset.i]}; S.symFavs.unshift(item); }
+      if(sel.value==='new') newCat(sel, item); else setCat(item, sel.value.slice(1));
+      return;
+    }
     const n=e.target.closest('.bdName');
     if(n){ S.borders[+n.dataset.my].name = n.value.trim() || 'Border'; saveSettingsSoon(); }
   });
@@ -1797,7 +1908,7 @@ function bindUi(){
     for(const p of PANES) S.paneTheme[p.key]=S.uiTheme;   // the app theme sets every preview's appearance; each card can then override its own
     applyUiTheme(); updatePaneChrome(); saveSettingsSoon(); };
   $('btnCal').onclick=()=>{ buildCalibration(); $('calDrawer').classList.add('open'); };
-  $('calReset').onclick=()=>{ const keep={uiTheme:S.uiTheme, paneTheme:S.paneTheme, learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
+  $('calReset').onclick=()=>{ const keep={uiTheme:S.uiTheme, paneTheme:S.paneTheme, learned:S.learned, draft:S.draft, panes:S.panes, borders:S.borders, symRecent:S.symRecent, symFavs:S.symFavs}; S=clone(DEFAULTS); Object.assign(S,keep); syncInflowwFromHost(); applyPaneVars(); refresh(); buildCalibration(); saveSettingsSoon(); };
   document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('.drawer').classList.remove('open'));
   document.addEventListener('keydown', e=>{
     if(e.altKey && e.key==='1'){ e.preventDefault(); togglePreviewGuides('infloww'); }
