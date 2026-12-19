@@ -280,8 +280,143 @@ button.pri:hover{background:var(--acc);opacity:.9}
 /* Apple emoji are about 1.25em wide; Segoe UI Emoji is 1.373em. Not declared on Mac, where the real Apple font is used. */
 @font-face{font-family:WRiOSEmoji;src:local("Segoe UI Emoji");unicode-range:U+1F000-1FAFF;size-adjust:91%}
 @font-face{font-family:WRiOSEmojiLg;src:local("Segoe UI Emoji");unicode-range:U+1F000-1FAFF;size-adjust:80%}  /* at Large, emoji are about 1.1em on iPhone */
-.txt.ios{font-family:WRiOSBox,WRiOSEmoji,var(--font)}
-.txt.ios .s-lg{font-family:WRiOSBox,WRiOSEmojiLg,var(--font)}
+/* iPhone widths for symbols in the built-in borders and Symbols panel, measured on an iPhone (Dec 2026, glyph probe at 16px)
+   against this PC's Windows fonts. Each rule draws those characters in a local Windows font scaled so its width matches the iPhone.
+   446 characters checked: all within 2% after these rules (362 were off before). ▰▱ tape: 10 pairs = 235px, fits the 257px column.
+   Letters (IPA, Greek, Cyrillic, small caps, maths letters) are not covered: on both sides they depend on Roboto. On a Mac these Windows fonts are usually missing, so most rules do nothing there. */
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+E51;size-adjust:80%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+B6D;size-adjust:84%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+CEB;size-adjust:87%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+586;size-adjust:93%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+10E6;size-adjust:95%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+57C;size-adjust:109%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI"),local("SegoeUI");unicode-range:U+B67-B68;size-adjust:112%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2326;size-adjust:47%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2327,U+2E09-2E0A;size-adjust:54%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2758;size-adjust:55%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+25AC,U+25AE-25B0,U+265A-265B;size-adjust:60%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2593;size-adjust:62%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2590;size-adjust:64%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22C4;size-adjust:69%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21A0,U+25B8,U+25BA-25BB,U+25BE,U+25C2,U+25C4-25C5,U+25DB,U+25DE,U+25E7-25EE,U+25F0-25F3,U+25F8-25FA,U+25FF;size-adjust:70%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21BA-21BB,U+235F;size-adjust:71%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2218,U+266C;size-adjust:72%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21FF,U+234B;size-adjust:73%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2332,U+263B,U+27FF;size-adjust:74%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2219,U+2AA8-2AA9;size-adjust:75%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+226B,U+273D,U+27B4,U+27B6;size-adjust:77%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2736,U+2745-2746;size-adjust:78%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2315,U+26E7,U+273E;size-adjust:79%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21D6-21D9,U+226A,U+273C,U+2743,U+2749;size-adjust:80%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2732;size-adjust:81%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2261,U+22D8-22D9,U+23E3;size-adjust:82%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2718,U+27BA;size-adjust:83%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2731;size-adjust:84%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2256,U+273A;size-adjust:85%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2235,U+274F,U+2752;size-adjust:86%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22C6,U+25AD,U+25B1,U+27A0,U+27B5,U+27BB;size-adjust:87%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2282-2283,U+274B,U+2756,U+27A8,U+2949;size-adjust:88%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22A1,U+2591-2592,U+2725,U+2741,U+2748,U+2794,U+27B7;size-adjust:89%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+229C;size-adjust:90%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22A0,U+270E,U+27AD,U+2804;size-adjust:91%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2217,U+22B0-22B1,U+22C7,U+2704,U+2740,U+27A4;size-adjust:92%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2669,U+273F,U+27A5,U+27BC;size-adjust:93%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+229F;size-adjust:94%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+27B3;size-adjust:95%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21C4,U+2610,U+2612;size-adjust:96%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+229E,U+2726-2727,U+272A,U+2765,U+27B8,U+27BD;size-adjust:97%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22B9,U+2312,U+25A1-25A9,U+25B2-25B5,U+25B7,U+25B9,U+25BC-25BD,U+25BF,U+25C1,U+25C3,U+25C6-25C9,U+25CE,U+25E6;size-adjust:100%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21B4,U+21B6-21B7,U+272D;size-adjust:102%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+26AC,U+272B;size-adjust:103%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22DE-22DF,U+2605-2606;size-adjust:104%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+231C,U+231F,U+263D-263E;size-adjust:105%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+279B;size-adjust:106%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+274D;size-adjust:107%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+266D;size-adjust:108%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2730;size-adjust:110%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21CB-21CC,U+2445,U+2762;size-adjust:111%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2698;size-adjust:113%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+23E4;size-adjust:114%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+25E2-25E5;size-adjust:116%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2191,U+2193;size-adjust:117%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2E38;size-adjust:118%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2363,U+266B;size-adjust:119%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2552,U+2554-2555,U+2557-2558,U+255A-255B,U+255D,U+2564,U+2567;size-adjust:120%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22EE;size-adjust:123%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2661;size-adjust:126%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+275D-275E;size-adjust:128%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+275B-275C,U+2768-2769;size-adjust:129%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+22C5;size-adjust:132%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2B52;size-adjust:133%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+23C3;size-adjust:144%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+23AF;size-adjust:150%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+21B3;size-adjust:157%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+266E;size-adjust:243%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Symbol"),local("SegoeUISymbol");unicode-range:U+2307;size-adjust:295%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+13212;size-adjust:82%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+132FC;size-adjust:110%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+131A9-131AA;size-adjust:114%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+1320A;size-adjust:120%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+13083;size-adjust:121%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+13199;size-adjust:131%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+131FB;size-adjust:132%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+1334A;size-adjust:136%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+13010;size-adjust:144%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Historic");unicode-range:U+130B8;size-adjust:228%}
+@font-face{font-family:WRiOSFix;src:local("Cambria Math");unicode-range:U+2322-2323;size-adjust:92%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+30FB;size-adjust:30%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3014,U+301A-301B;size-adjust:59%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+300C-300D;size-adjust:60%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3015;size-adjust:61%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+300E-300F;size-adjust:62%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3010;size-adjust:64%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3011;size-adjust:65%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3016-3019;size-adjust:79%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+300A-300B;size-adjust:82%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+FF3C,U+FF5E;size-adjust:85%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+250D,U+2511,U+2515,U+2519,U+252C,U+2534,U+254B,U+3044,U+30B7,U+53CB,U+670B,U+8D64,U+FE37-FE44,U+FF0A,U+FF0F,U+FF1C,U+FF1E,U+FF5C;size-adjust:87%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+FF61,U+FF65,U+FF9F;size-adjust:100%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3002;size-adjust:141%}
+@font-face{font-family:WRiOSFix;src:local("Yu Gothic Regular"),local("Yu Gothic"),local("YuGothic-Regular");unicode-range:U+3008-3009,U+FF08-FF09,U+FF0E,U+FF5B,U+FF5D;size-adjust:157%}
+@font-face{font-family:WRiOSFix;src:local("Malgun Gothic");unicode-range:U+3145,U+3147;size-adjust:87%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft YaHei");unicode-range:U+FE52;size-adjust:27%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft YaHei");unicode-range:U+FE64-FE65;size-adjust:40%}
+@font-face{font-family:WRiOSFix;src:local("Nirmala UI");unicode-range:U+A9C;size-adjust:79%}
+@font-face{font-family:WRiOSFix;src:local("Nirmala UI");unicode-range:U+B93;size-adjust:81%}
+@font-face{font-family:WRiOSFix;src:local("Nirmala UI");unicode-range:U+9A4;size-adjust:88%}
+@font-face{font-family:WRiOSFix;src:local("Nirmala UI");unicode-range:U+B87;size-adjust:89%}
+@font-face{font-family:WRiOSFix;src:local("Nirmala UI");unicode-range:U+B2A;size-adjust:92%}
+@font-face{font-family:WRiOSFix;src:local("Ebrima");unicode-range:U+A60F;size-adjust:77%}
+@font-face{font-family:WRiOSFix;src:local("Ebrima");unicode-range:U+A52B;size-adjust:80%}
+@font-face{font-family:WRiOSFix;src:local("Ebrima");unicode-range:U+A565;size-adjust:86%}
+@font-face{font-family:WRiOSFix;src:local("Ebrima");unicode-range:U+A60E;size-adjust:109%}
+@font-face{font-family:WRiOSFix;src:local("Javanese Text");unicode-range:U+A9D1;size-adjust:77%}
+@font-face{font-family:WRiOSFix;src:local("Javanese Text");unicode-range:U+A9C1-A9C2;size-adjust:94%}
+@font-face{font-family:WRiOSFix;src:local("Leelawadee UI");unicode-range:U+E5B;size-adjust:143%}
+@font-face{font-family:WRiOSFix;src:local("Gadugi");unicode-range:U+156F;size-adjust:108%}
+@font-face{font-family:WRiOSFix;src:local("Gadugi");unicode-range:U+1422;size-adjust:112%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Yi Baiti");unicode-range:U+A4B0-A4B1;size-adjust:57%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Yi Baiti");unicode-range:U+A29E,U+A4B7;size-adjust:82%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Yi Baiti");unicode-range:U+A4A6;size-adjust:83%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Yi Baiti");unicode-range:U+A4B3;size-adjust:93%}
+@font-face{font-family:WRiOSFix;src:local("Segoe UI Emoji"),local("SegoeUIEmoji");unicode-range:U+2196-2199,U+25AB,U+25B6,U+2601-2602,U+2604,U+2620,U+2665,U+269B-269C,U+2721,U+2728,U+2733,U+2763-2764;size-adjust:96%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F36;size-adjust:82%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F13;size-adjust:92%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F12;size-adjust:107%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F1D;size-adjust:116%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F09;size-adjust:118%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F0A;size-adjust:119%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+FD4;size-adjust:132%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F3B;size-adjust:143%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F3A;size-adjust:146%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+F04;size-adjust:199%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Himalaya");unicode-range:U+FD0;size-adjust:220%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Tai Le");unicode-range:U+1955;size-adjust:84%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Tai Le");unicode-range:U+1961;size-adjust:88%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Tai Le");unicode-range:U+196B;size-adjust:89%}
+@font-face{font-family:WRiOSFix;src:local("Microsoft Tai Le");unicode-range:U+1971,U+1974;size-adjust:98%}
+.txt.ios{font-family:WRiOSFix,WRiOSBox,WRiOSEmoji,var(--font)}
+.txt.ios .s-lg{font-family:WRiOSFix,WRiOSBox,WRiOSEmojiLg,var(--font)}
 /* Android symbol widths, measured from a Chrome on Android screenshot: lines and blocks 11.34px, rounded corners about 10px,
    U+2800 about 11.2px, emoji about 0.84x Segoe UI Emoji. Toggled by applyPaneVars(). */
 @font-face{font-family:WRAndLine;src:local("Arial");unicode-range:U+2500,U+2588}
@@ -712,7 +847,7 @@ const ed = $('ed');
 function renderEditor(){
   ed.innerHTML = runsHTML(chars) + (chars.length && chars[chars.length-1].t==='\n' ? '<br data-ph="1">' : '');
 }
-function syncFromDom(){ chars = walk(ed); }
+function syncFromDom(){ if(_undoRaf) flushUndo(); chars = walk(ed); }
 function indexAt(container, offset){
   const r=document.createRange(); r.setStart(ed,0);
   try{ r.setEnd(container, offset); }catch(e){ return 0; }
@@ -750,9 +885,21 @@ function pushHistory(){
   const s=snap(); if(hist.length && hist[hist.length-1].c===s.c) return;
   hist.push(s); if(hist.length>300) hist.shift(); fut=[];
 }
-function restore(sn){ chars=JSON.parse(sn.c); renderEditor(); if(sn.sel) setSel(sn.sel[0], sn.sel[1]); refresh(); }
-function undo(){ syncFromDom(); const p=hist.pop(); if(!p) return; fut.push(snap()); restore(p); }
-function redo(){ syncFromDom(); const n=fut.pop(); if(!n) return; hist.push(snap()); restore(n); }
+/* Undo/redo change the model at once but redraw the editor and previews once per frame, so holding Ctrl+Z
+   (key repeat) or pressing it fast doesn't redo the full render for every step. While a redraw is pending the
+   DOM is stale, so the model and _undoSel are the truth. */
+let _undoRaf=0, _undoSel=null;
+function flushUndo(){   // draw a pending undo/redo now: anything that reads or edits the DOM calls this first
+  if(!_undoRaf) return; cancelAnimationFrame(_undoRaf); _undoRaf=0;
+  renderEditor(); if(_undoSel) setSel(_undoSel[0], _undoSel[1]); cancelAnimationFrame(_raf); doRefresh();
+}
+function snapSel(){ return {c:JSON.stringify(chars), sel:_undoRaf ? _undoSel : getSel()}; }
+function restore(sn){
+  chars=JSON.parse(sn.c); _undoSel=sn.sel;
+  if(!_undoRaf) _undoRaf=requestAnimationFrame(()=>{ _undoRaf=0; renderEditor(); if(_undoSel) setSel(_undoSel[0], _undoSel[1]); cancelAnimationFrame(_raf); doRefresh(); });
+}
+function undo(){ if(!_undoRaf) syncFromDom(); const p=hist.pop(); if(!p) return; fut.push(snapSel()); restore(p); }
+function redo(){ if(!_undoRaf) syncFromDom(); const n=fut.pop(); if(!n) return; hist.push(snapSel()); restore(n); }
 
 function modelReplace(a, b, ins){
   chars.splice(a, b-a, ...ins);
@@ -948,6 +1095,7 @@ ed.addEventListener('input', ()=>{
 });
 ed.addEventListener('keydown', e=>{
   const k=e.key.toLowerCase(), mod=e.ctrlKey||e.metaKey;
+  if(_undoRaf && !(mod && (k==='z' || k==='y'))) flushUndo();   // typing right after Ctrl+Z goes into the redrawn text
   if(mod && k==='z' && !e.shiftKey){ e.preventDefault(); undo(); }
   else if(mod && (k==='y' || (k==='z' && e.shiftKey))){ e.preventDefault(); redo(); }
   else if(mod && k==='b'){ e.preventDefault(); applyFormat('b'); }
@@ -1110,8 +1258,8 @@ const SYM_CATS = [
 ];
 // Built-in default borders. wrap = [before, after], put around the selection; text = inserted as is.
 const DEFAULT_BORDERS = [
-  {name:'Box frame ❀', wrap:['╔⏤⏤⏤⏤⏤⏤╝❀╚⏤⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤⏤╗❀╔⏤⏤⏤⏤⏤⏤╝']},
-  {name:'Box frame ⛧', wrap:['╔⏤⏤⏤⏤⏤⏤╝⛧╚⏤⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤⏤╗⛧╔⏤⏤⏤⏤⏤⏤╝']},
+  {name:'Box frame ❀', wrap:['╔⏤⏤⏤⏤⏤╝❀╚⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤╗❀╔⏤⏤⏤⏤⏤╝']},
+  {name:'Box frame ⛧', wrap:['╔⏤⏤⏤⏤⏤╝⛧╚⏤⏤⏤⏤⏤╗\n', '\n╚⏤⏤⏤⏤⏤╗⛧╔⏤⏤⏤⏤⏤╝']},
   {name:'Corner bracket frame', wrap:['┏━━━━━━━ ⋆⋅☾⋅⋆ ━━━━━━━┓\n', '\n┗━━━━━━━ ⋆⋅☾⋅⋆ ━━━━━━━┛']},
   {name:'Wings', wrap:['꧁ ', ' ꧂']},
   {name:'Corner quotes', wrap:['「 ', ' 」']},
